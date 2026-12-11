@@ -172,3 +172,8 @@ Neither migration has been applied. Until the Data API is configured and both mi
 A Node.js built-in test suite is now committed at `tests/http/capture-api.test.mjs`. It exercises the Source Registry and Capture Ingestion handlers with mocked Supabase HTTP responses. It covers owner derivation and scoping, JWT versus service-role header boundaries, credential-metadata rejection, allow-listed source updates, exact message content preservation, SHA-256 generation, idempotent duplicate/conflict status mapping, and unauthenticated rejection.
 
 Run it with `npm run test:http`. The suite is included in GitHub Actions. It is a handler-level contract suite only; it does not prove live PostgREST, RLS, PostgreSQL transaction atomicity, or deployed Netlify behavior. Execution is pending CI verification.
+
+
+## CI verification result
+
+GitHub Actions run 104 passed on 2026-12-11: TypeScript checks, static database/ingestion/registry contract checks, all 9 Capture HTTP handler tests (0 failures), and dashboard production build. The handler tests mock Supabase HTTP responses and therefore do not establish live database/RLS/transaction behavior.
