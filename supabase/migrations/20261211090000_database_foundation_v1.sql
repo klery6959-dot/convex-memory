@@ -199,7 +199,7 @@ alter table public.message_search enable row level security;
 
 revoke all on public.conversations, public.capture_sources, public.messages,
   public.capture_events, public.integrity_checks, public.message_search
-  from anon;
+  from public, anon, authenticated, service_role;
 
 -- The dashboard/client is read-only. All writes go through the authenticated backend.
 -- The backend derives owner_id from the validated session before using its server-only key.
