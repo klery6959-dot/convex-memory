@@ -28,6 +28,7 @@ A personal conversation-memory archive designed to preserve original conversatio
 - [Database schema v1 and RLS design](docs/architecture/database-schema-v1.md)
 - [Local database review workflow](docs/operations/local-database-review.md)
 - [API and MCP specification](docs/architecture/api-mcp-spec-v1.md)
+- [Initial backend API implementation](docs/architecture/backend-api-v1.md)
 - [Capture integration](docs/architecture/capture-integration-v1.md)
 - [Security and threat model](docs/security/threat-model-v1.md)
 - [UI/UX baseline](docs/product/ui-ux-baseline-v1.md)
@@ -48,4 +49,4 @@ This repository is intentionally public. Keep it limited to source code, technic
 
 ## Implementation status
 
-The repository now includes an initial monorepo scaffold: a React/Vite dashboard shell, a shared TypeScript core package, a Netlify health-function placeholder, workspace scripts, and a GitHub Actions validation workflow. These are starter foundations only. A first database schema/migration draft now exists in the repository only. It has not been executed or PostgreSQL-validated. Authentication, capture adapter, MCP server, and production deployment remain unimplemented.
+The repository now includes an interactive React/Vite dashboard, Supabase email-link authentication, authenticated conversation listing and full-text search Netlify Functions, signed snapshot pagination, and a backend health endpoint. These implementations are committed but have not yet been runtime-verified. The Database Foundation v1 migration remains a repository draft only; it has not been applied to Supabase or validated against PostgreSQL. Capture ingestion, transcript detail, integrity verification, MCP server, and production deployment remain unimplemented.
