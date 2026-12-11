@@ -7,7 +7,7 @@ This workflow is local-only. Do not point the CLI at the hosted Supabase project
 1. Install the pinned Node.js version (Node 22 or later).
 2. Run `npm run db:check` for static schema-contract checks. This verifies expected table/RLS/policy/grant/trigger/index/evidence patterns; it is not a PostgreSQL parser.
 3. Once Docker and a pinned Supabase CLI are available, initialize or use the local Supabase stack and run the migration against that disposable local database only.
-4. Inspect the resulting schema, then test owner isolation, append-only behavior, foreign-key ownership, event idempotency, sequence concurrency, and search-index rebuild.
+4. Inspect the resulting schema, then test owner isolation, append-only behavior, foreign-key ownership, event idempotency, sequence concurrency, and search-index rebuild. The migration grants service_role only SELECT/INSERT on messages; the immutability trigger is also retained as a second guard.
 5. Record the exact CLI/PostgreSQL versions and test output before considering the migration validated.
 
 ## Environment boundary
