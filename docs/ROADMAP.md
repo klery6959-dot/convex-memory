@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap tracks intended work. Checkboxes are not marked complete until verified.
+This roadmap tracks intended work. A task is marked complete only after its implementation is verified. Code committed but not runtime-verified is listed as in progress.
 
 ## Phase 0 — Repository bootstrap
 
@@ -24,18 +24,29 @@ This roadmap tracks intended work. Checkboxes are not marked complete until veri
 
 ## Phase 2 — Backend and capture
 
-- [ ] Implement shared backend services.
+**In progress (committed, runtime verification pending):**
+- Authenticated Supabase user validation for API requests.
+- Owner-scoped conversation listing with signed, snapshot-bounded pagination.
+- Full-text search over the derived message search index.
+- Backend configuration/health endpoint.
+
+**Remaining:**
 - [ ] Implement authenticated ingestion endpoint.
 - [ ] Implement one authorized source adapter or export importer.
 - [ ] Implement capture status and completeness evidence.
-- [ ] Implement cursor-based retrieval and search.
 - [ ] Implement integrity verification.
+- [ ] Implement message detail/transcript retrieval.
 
 ## Phase 3 — Dashboard
 
-- [ ] Build application shell and navigation.
+**In progress (committed, runtime verification pending):**
+- Interactive application shell and navigation.
+- Supabase email-link sign-in and sign-out.
+- Conversation listing and pagination UI.
+- Full-text search interface.
+
+**Remaining:**
 - [ ] Build read-only transcript viewer.
-- [ ] Build conversation/message search.
 - [ ] Build Capture Monitor.
 - [ ] Build Integrity and Sources views.
 - [ ] Complete responsive and accessibility review.
@@ -52,6 +63,6 @@ This roadmap tracks intended work. Checkboxes are not marked complete until veri
 ## Status vocabulary
 
 - **Planned:** not started.
-- **In progress:** implementation has begun.
+- **In progress:** implementation has begun or code is committed but not runtime-verified.
 - **Verified:** tested with recorded evidence.
 - **Blocked:** waiting on a dependency or decision.
