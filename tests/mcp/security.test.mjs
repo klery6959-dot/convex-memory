@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import handler from "../../netlify/functions/mcp.ts";
+import metadataHandler from "../../netlify/functions/mcp-metadata.ts";
 
 const originalFetch = globalThis.fetch;
 const originalUrl = process.env.SUPABASE_URL;
@@ -20,7 +21,7 @@ afterEach(() => {
 test("publishes protected-resource metadata without exposing credentials", async () => {
   process.env.SUPABASE_URL = "https://example-project.supabase.co";
   process.env.SUPABASE_PUBLISHABLE_KEY = "public-test-key";
-  const response = await handler(new Request(
+  const response = await metadataHandler(new Request(
     "https://archive.example/.well-known/oauth-protected-resource/mcp",
     { method: "GET" }
   ), {});
