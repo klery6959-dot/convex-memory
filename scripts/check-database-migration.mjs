@@ -38,15 +38,15 @@ assert.ok(/not been applied/i.test(sql), "migration provenance header missing");
 console.log("Database Foundation v1 static contract checks passed.");
 console.log("Note: this does not parse or execute SQL; PostgreSQL validation remains required.");
 
-assert.ok(/create or replace function public\\.ingest_capture_batch\\(/i.test(ingestionSql), "atomic ingestion RPC missing");
-assert.ok(/security definer[\\s\\S]+?set search_path = ''/i.test(ingestionSql), "ingestion RPC security boundary missing");
-assert.ok(/revoke all on function public\\.ingest_capture_batch[\\s\\S]+?from public, anon, authenticated/i.test(ingestionSql), "ingestion RPC is not revoked from client roles");
-assert.ok(/grant execute on function public\\.ingest_capture_batch[\\s\\S]+?to service_role/i.test(ingestionSql), "ingestion RPC service-role grant missing");
-assert.ok(/extensions\\.digest\\(convert_to\\(v_content, 'UTF8'\\), 'sha256'\\)/i.test(ingestionSql), "database-side SHA-256 verification missing");
-assert.ok(/on conflict \\(owner_id, source_id, external_event_id\\)[\\s\\S]+?do nothing/i.test(ingestionSql), "event idempotency conflict handling missing");
+assert.ok(/create or replace function public\.ingest_capture_batch\(/i.test(ingestionSql), "atomic ingestion RPC missing");
+assert.ok(/security definer[\s\S]+?set search_path = ''/i.test(ingestionSql), "ingestion RPC security boundary missing");
+assert.ok(/revoke all on function public\.ingest_capture_batch[\s\S]+?from public, anon, authenticated/i.test(ingestionSql), "ingestion RPC is not revoked from client roles");
+assert.ok(/grant execute on function public\.ingest_capture_batch[\s\S]+?to service_role/i.test(ingestionSql), "ingestion RPC service-role grant missing");
+assert.ok(/extensions\.digest\(convert_to\(v_content, 'UTF8'\), 'sha256'\)/i.test(ingestionSql), "database-side SHA-256 verification missing");
+assert.ok(/on conflict \(owner_id, source_id, external_event_id\)[\s\S]+?do nothing/i.test(ingestionSql), "event idempotency conflict handling missing");
 assert.ok(/for update/i.test(ingestionSql), "source/conversation row locking missing");
-assert.ok(/insert into public\\.message_search/i.test(ingestionSql), "derived search vector insertion missing");
-assert.ok(/raise exception[\\s\\S]+?SOURCE_MESSAGE_PAYLOAD_CONFLICT/i.test(ingestionSql), "source-message conflict protection missing");
+assert.ok(/insert into public\.message_search/i.test(ingestionSql), "derived search vector insertion missing");
+assert.ok(/raise exception[\s\S]+?SOURCE_MESSAGE_PAYLOAD_CONFLICT/i.test(ingestionSql), "source-message conflict protection missing");
 assert.ok(/not been applied/i.test(ingestionSql), "ingestion migration provenance header missing");
 
 console.log("Capture Ingestion v1 static contract checks passed.");
