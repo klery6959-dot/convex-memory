@@ -45,6 +45,7 @@ export default async (request: Request, _context: Context) => {
 
   const query = new URLSearchParams({
     id: "eq." + sourceId,
+    owner_id: "eq." + auth.context.user.id,
     select: SOURCE_FIELDS,
     limit: "1"
   });
