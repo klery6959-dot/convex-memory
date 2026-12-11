@@ -28,6 +28,8 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - Authenticated Supabase user validation for API requests.
 - Owner-scoped conversation listing with signed, snapshot-bounded pagination.
 - Full-text search over the derived message search index.
+- Read-only transcript retrieval with sequence-based pagination.
+- Single-message detail retrieval including SHA-256 and source metadata.
 - Backend configuration/health endpoint.
 
 **Remaining:**
@@ -35,7 +37,7 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - [ ] Implement one authorized source adapter or export importer.
 - [ ] Implement capture status and completeness evidence.
 - [ ] Implement integrity verification.
-- [ ] Implement message detail/transcript retrieval.
+- [x] Implement message detail/transcript retrieval (code committed; runtime verification pending).
 
 ## Phase 3 — Dashboard
 
@@ -44,9 +46,9 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - Supabase email-link sign-in and sign-out.
 - Conversation listing and pagination UI.
 - Full-text search interface.
+- Read-only transcript viewer with message detail panel (code committed; runtime verification pending).
 
 **Remaining:**
-- [ ] Build read-only transcript viewer.
 - [ ] Build Capture Monitor.
 - [ ] Build Integrity and Sources views.
 - [ ] Complete responsive and accessibility review.
