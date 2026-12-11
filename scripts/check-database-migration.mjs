@@ -6,6 +6,10 @@ const migrationPath = resolve("supabase/migrations/20261211090000_database_found
 const sql = readFileSync(migrationPath, "utf8");
 const ingestionPath = resolve("supabase/migrations/20261211120000_capture_ingestion_v1.sql");
 const ingestionSql = readFileSync(ingestionPath, "utf8");
+const sourceCollectionPath = resolve("netlify/functions/capture-sources.ts");
+const sourceDetailPath = resolve("netlify/functions/capture-source.ts");
+const sourceCollection = readFileSync(sourceCollectionPath, "utf8");
+const sourceDetail = readFileSync(sourceDetailPath, "utf8");
 const tables = [
   "conversations",
   "capture_sources",
@@ -51,3 +55,18 @@ assert.ok(/raise exception[\s\S]+?SOURCE_MESSAGE_PAYLOAD_CONFLICT/i.test(ingesti
 assert.ok(/not been applied/i.test(ingestionSql), "ingestion migration provenance header missing");
 
 console.log("Capture Ingestion v1 static contract checks passed.");
+
+assert.ok(/authenticateRequest\\(request\\)/.test(sourceCollection), "source collection authentication missing");
+assert.ok(/owner_id:\\s*auth\\.context\\.user\\.id/.test(sourceCollection), "source creation owner is not session-derived");
+assert.ok(/owner_id:\\s*"eq\." \\+ auth\\.context\\.user\\.id/.test(sourceCollection), "source list is not explicitly owner-filtered");
+assert.ok(/authorization:\\s*`Bearer \\${auth\\.context\\.accessToken}`/.test(sourceCollection), "source list does not use the user's JWT");
+assert.ok(/SUPABASE_SERVICE_ROLE_KEY/.test(sourceCollection), "source creation trusted backend credential missing");
+assert.ok(/containsCredentialField/.test(sourceCollection), "source metadata credential filter missing");
+assert.ok(/authenticateRequest\\(request\\)/.test(sourceDetail), "source detail authentication missing");
+assert.ok(/owner_id:\\s*"eq\." \\+ auth\\.context\\.user\\.id/.test(sourceDetail), "source detail is not explicitly owner-filtered");
+assert.ok(/authorization:\\s*`Bearer \\${auth\\.context\\.accessToken}`/.test(sourceDetail), "source detail read does not use the user's JWT");
+assert.ok(/onlyKeys\\(body, \\[\\"display_name\\", \\"adapter_version\\", \\"is_enabled\\", \\"metadata\\"\\]\\)/.test(sourceDetail), "source detail update allow-list missing");
+assert.ok(/containsCredentialField/.test(sourceDetail), "source update metadata credential filter missing");
+assert.ok(/allow:\\s*\\"GET, PATCH\\"/.test(sourceDetail), "source delete route must remain unavailable");
+
+console.log("Source Registry static contract checks passed.");
