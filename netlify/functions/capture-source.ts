@@ -17,6 +17,15 @@ function validMetadata(value: unknown): value is JsonObject {
   return value === undefined || isObject(value);
 }
 
+function containsCredentialField(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsCredentialField);
+  if (!isObject(value)) return false;
+  return Object.entries(value).some(([key, child]) =>
+    /(^|[_-])(password|secret|access[_-]?token|refresh[_-]?token|token|credential|private[_-]?key|api[_-]?key)([_-]|$)/i.test(key) ||
+    containsCredentialField(child)
+  );
+}
+
 export default async (request: Request, _context: Context) => {
   if (!["GET", "PATCH"].includes(request.method)) {
     return new Response("Method not allowed.", {
@@ -102,6 +111,7 @@ export default async (request: Request, _context: Context) => {
   }
   if ("metadata" in body) {
     if (!validMetadata(body.metadata)) return jsonError("metadata must be a JSON object.", 400);
+    if (containsCredentialField(body.metadata)) return jsonError("Do not store credentials or API secrets in source metadata.", 400);
     patch.metadata = body.metadata;
   }
   if (!Object.keys(patch).length) return jsonError("At least one editable source field is required.", 400);
