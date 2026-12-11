@@ -31,11 +31,11 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - Read-only transcript retrieval with sequence-based pagination.
 - Single-message detail retrieval including SHA-256 and source metadata.
 - Authenticated capture ingestion endpoint and backend SHA-256 calculation.
+- Authenticated capture source registry (list, register, retrieve, update/disable) with owner-scoped access.
 - PostgreSQL RPC draft for atomic batch ingestion, event idempotency, and source-message deduplication.
 - Backend configuration/health endpoint.
 
 **Remaining:**
-- [ ] Register/manage authorized capture sources.
 - [ ] Implement one authorized source adapter or export importer.
 - [ ] Implement edit/delete/checkpoint/snapshot event ingestion.
 - [ ] Implement capture status and evidence-backed completeness.
