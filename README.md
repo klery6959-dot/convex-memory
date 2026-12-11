@@ -46,4 +46,4 @@ This repository is intentionally public. Keep it limited to source code, technic
 
 ## Implementation status
 
-This repository currently contains planning documentation only. All implementation tasks remain pending.
+The repository now includes an initial monorepo scaffold: a React/Vite dashboard shell, a shared TypeScript core package, a Netlify health-function placeholder, workspace scripts, and a GitHub Actions validation workflow. These are starter foundations only. No database schema, migrations, authentication flow, capture adapter, MCP server, or production deployment has been implemented.
