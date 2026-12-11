@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import ChatGPTExportIngestionSender from "./ChatGPTExportIngestionSender";
 import { ChatGPTExportAdapter } from "@convex-memory/core/adapters/chatgpt-export";
 import type { ChatGPTExportPreview } from "@convex-memory/core/adapters/chatgpt-export";
 
@@ -17,7 +19,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function ChatGPTExportImportReview() {
+export default function ChatGPTExportImportReview({ session }: { session: Session }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<ChatGPTExportPreview | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
@@ -196,8 +198,9 @@ export default function ChatGPTExportImportReview() {
                 {confirmed ? "Review confirmed" : "Confirm review"}
               </button>
             </div>
-            {confirmed && <p className="import-confirmed-message" role="status">Review disahkan. Tiada data dihantar, didaftarkan atau disimpan ke backend. Preview kekal dalam memori tab ini sehingga dibersihkan atau tab ditutup.</p>}
+            {confirmed && <p className="import-confirmed-message" role="status">Review disahkan. Belum ada data dihantar. Langkah ingestion di bawah memerlukan pemilihan source berdaftar dan pengesahan akhir yang berasingan.</p>}
           </div>
+          {confirmed && <ChatGPTExportIngestionSender preview={preview} session={session} />}
         </>
       )}
     </section>
