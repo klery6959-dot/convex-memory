@@ -215,6 +215,7 @@ export default function App() {
     if (!session) return;
     setDetailLoading(true);
     setDetailError("");
+    setSelectedMessage(null);
     try {
       const response = await fetch(`/api/messages/${encodeURIComponent(messageId)}`, {
         headers: { authorization: `Bearer ${session.access_token}` }
@@ -386,7 +387,7 @@ export default function App() {
                 </div>
               )}
               {transcriptLoading && <p className="search-hint">Loading transcript...</p>}
-              {transcriptHasMore && transcriptAfter !== null && <button className="load-more" type="button" disabled={transcriptLoading} onClick={() => void loadTranscript(selectedConversation.id, transcriptAfter, true)}>{transcriptLoading ? "Loading..." : "Load earlier? No — load next messages"}</button>}
+              {transcriptHasMore && transcriptAfter !== null && <button className="load-more" type="button" disabled={transcriptLoading} onClick={() => void loadTranscript(selectedConversation.id, transcriptAfter, true)}>{transcriptLoading ? "Loading..." : "Load next messages"}</button>}
             </section>
           ) : <EmptyState title="Select a conversation first" description="Open a conversation from the Conversations module to inspect its original message sequence." />
         )}
