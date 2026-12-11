@@ -127,7 +127,7 @@ export default async (request: Request, _context: Context) => {
     external_event_id: body.external_event_id,
     source_occurred_at: body.source_occurred_at ?? null,
     event_metadata: body.event_metadata ?? {},
-    source_cursor: body.source_cursor ?? {},
+    source_cursor: body.source_cursor ?? null,
     conversation: body.conversation,
     messages: preparedMessages
   });
@@ -140,7 +140,7 @@ export default async (request: Request, _context: Context) => {
     p_payload_sha256: payloadSha256,
     p_source_occurred_at: body.source_occurred_at ?? null,
     p_event_metadata: body.event_metadata ?? {},
-    p_source_cursor: body.source_cursor ?? {},
+    p_source_cursor: body.source_cursor ?? null,
     p_conversation: body.conversation,
     p_messages: preparedMessages
   };
