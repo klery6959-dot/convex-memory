@@ -88,3 +88,17 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 ### CI verification result — 2026-12-11
 
 GitHub Actions run 104 completed successfully. The run passed core, dashboard, and backend TypeScript checks; Database Foundation, Capture Ingestion, and Source Registry static contract checks; all 9 Capture HTTP handler tests (0 failures); and the Vite dashboard production build. This validates handler behavior against mocked Supabase HTTP responses only. Live PostgreSQL/RLS/RPC and deployed Netlify integration remain pending.
+
+
+## Phase — Local Supabase integration and dependency security
+
+- [x] Add an isolated GitHub Actions workflow using Supabase CLI v3.6.0 and a disposable local PostgreSQL 17 stack.
+- [x] Apply the repository migration set locally; migration reset completed successfully.
+- [x] Execute pgTAP: 14/14 assertions passed, 0 failures (run 48687953995).
+- [x] Correct partial-index conflict inference in conversation upsert.
+- [x] Revoke inherited/default table privileges before granting explicit least-privilege access.
+- [x] Upgrade vulnerable Netlify Functions dependency to 7.0.0 and add pinned Node 22 type definitions.
+- [x] npm audit reports 0 vulnerabilities (0 critical/high/moderate/low).
+- [x] Add real Auth/PostgREST/RPC integration tests for owner isolation, exact content and SHA-256, idempotency, conflict handling, atomic rollback, and disabled sources.
+- [x] Correct Supabase CLI v3 environment export syntax and validate config before stack startup.
+- [ ] Complete the latest local stack + real HTTP integration workflow; do not mark the HTTP integration suite complete until CI confirms all tests pass.
