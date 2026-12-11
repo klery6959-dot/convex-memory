@@ -162,3 +162,26 @@ Coverage includes authenticated two-user owner isolation, Source Registry creati
 - [x] Add the sender suite to the standard GitHub Actions validation workflow.
 - [x] Confirm GitHub Actions type-check, dashboard build and sender test suite pass (run `48704167754`).
 - [ ] Complete manual browser acceptance testing using synthetic JSON only.
+
+## Feature branch — email/password and MCP foundation
+
+**Branch:** `feature/email-password-mcp-github-ci`
+
+- [x] Replace email-link sign-in UI with email/password authentication.
+- [x] Add password reset request and recovery password update flow.
+- [x] Preserve Supabase session persistence and token refresh settings.
+- [x] Add an OAuth consent route using Supabase Auth consent methods.
+- [x] Add a stateless Streamable HTTP MCP endpoint with four read-only tools.
+- [x] Add OAuth Protected Resource Metadata and `WWW-Authenticate` challenge.
+- [x] Add bounded MCP request and tool inputs; reject untrusted browser origins.
+- [x] Add MCP boundary tests for metadata, missing/invalid bearer tokens, and rejected origins.
+- [ ] Verify GitHub Actions typecheck, all regression suites, MCP tests, and production build.
+- [ ] Verify two-user MCP data isolation against the local Supabase stack.
+- [ ] Complete a full OAuth authorization-code + PKCE client test.
+- [ ] Configure hosted Supabase OAuth Server settings after review.
+- [ ] Add and verify distributed edge-level rate limiting before production.
+- [ ] Complete browser acceptance testing for password recovery and OAuth consent.
+- [ ] Review all original dashboard features for regression.
+- [ ] Obtain explicit approval before production deployment.
+
+This feature branch is not yet considered release-ready. Items remain unchecked until CI or integration evidence confirms them.

@@ -28,6 +28,7 @@ A personal conversation-memory archive designed to preserve original conversatio
 - [Database schema v1 and RLS design](docs/architecture/database-schema-v1.md)
 - [Local database review workflow](docs/operations/local-database-review.md)
 - [API and MCP specification](docs/architecture/api-mcp-spec-v1.md)
+- [MCP authentication and deployment](docs/architecture/mcp-authentication-v1.md)
 - [Initial backend API implementation](docs/architecture/backend-api-v1.md)
 - [Capture integration](docs/architecture/capture-integration-v1.md)
 - [Security and threat model](docs/security/threat-model-v1.md)
@@ -49,4 +50,4 @@ This repository is intentionally public. Keep it limited to source code, technic
 
 ## Implementation status
 
-The repository now includes an interactive React/Vite dashboard, Supabase email-link authentication, authenticated conversation listing, full-text search, read-only transcript and message detail endpoints, an authenticated capture source registry, and an authenticated capture ingestion endpoint backed by repository-only PostgreSQL migrations. Source registry reads are owner-scoped and privileged writes derive the owner from the validated session. Ingestion calculates and verifies SHA-256, supports event/message idempotency, and groups writes into one database transaction. These changes are committed but not runtime-verified. Neither database migration has been applied to Supabase. No source adapter, integrity verification API, MCP server, or production deployment is in place.
+The main branch includes an interactive React/Vite dashboard, Supabase email-link authentication, authenticated conversation listing, full-text search, read-only transcript and message detail endpoints, an authenticated capture source registry, and an authenticated capture ingestion endpoint backed by repository PostgreSQL migrations. The feature branch `feature/email-password-mcp-github-ci` replaces email-link sign-in with email/password and recovery, adds a Supabase OAuth consent route, and introduces a protected read-only MCP Streamable HTTP endpoint with four tools and boundary tests. The feature branch is not yet CI-verified or release-ready: hosted Supabase OAuth settings, two-user MCP isolation tests, distributed rate limiting, and browser acceptance remain pending. Netlify is used for deployment previews and approved production deployments only.
