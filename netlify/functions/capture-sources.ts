@@ -75,6 +75,7 @@ export default async (request: Request, _context: Context) => {
       return jsonError("The limit must be a positive integer.", 400);
     }
     const query = new URLSearchParams({
+      owner_id: "eq." + auth.context.user.id,
       select: SOURCE_FIELDS,
       order: "created_at.desc,id.desc",
       limit: String(Math.min(requestedLimit, 100))
