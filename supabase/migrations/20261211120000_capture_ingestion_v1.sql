@@ -114,6 +114,7 @@ begin
     coalesce(p_conversation->'metadata', '{}'::jsonb)
   )
   on conflict (owner_id, source_conversation_id)
+  where source_conversation_id is not null
   do update set
     title = coalesce(excluded.title, public.conversations.title),
     started_at = coalesce(public.conversations.started_at, excluded.started_at),
