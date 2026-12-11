@@ -1,0 +1,47 @@
+{
+  "id": "conv-fixture-0001",
+  "title": "Fixture only — no personal data",
+  "create_time": 1765000000,
+  "update_time": 1765000300,
+  "current_node": "assistant-node",
+  "mapping": {
+    "user-node": {
+      "id": "user-node",
+      "parent": null,
+      "children": [
+        "assistant-node"
+      ],
+      "message": {
+        "id": "user-message-0001",
+        "author": {
+          "role": "user"
+        },
+        "create_time": 1765000001,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "Fixture prompt."
+          ]
+        }
+      }
+    },
+    "assistant-node": {
+      "id": "assistant-node",
+      "parent": "user-node",
+      "children": [],
+      "message": {
+        "id": "assistant-message-0001",
+        "author": {
+          "role": "assistant"
+        },
+        "create_time": 1765000002,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "Fixture response."
+          ]
+        }
+      }
+    }
+  }
+}
