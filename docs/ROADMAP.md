@@ -72,3 +72,14 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - **In progress:** implementation has begun or code is committed but not runtime-verified.
 - **Verified:** tested with recorded evidence.
 - **Blocked:** waiting on a dependency or decision.
+
+
+## Phase 2 — Capture HTTP API verification
+
+- [x] Add Node.js handler-level contract tests for Source Registry and Capture Ingestion.
+- [x] Cover owner derivation, owner-scoped queries, JWT/service-role separation, credential metadata rejection, and PATCH allow-list.
+- [x] Cover exact message-content preservation and backend SHA-256 generation.
+- [x] Cover HTTP status mapping for new ingestion, duplicate events, and idempotency conflicts.
+- [x] Add the HTTP handler suite to CI.
+- [ ] Execute the suite successfully in CI; latest workflow execution must be checked because earlier runs failed during Checkout.
+- [ ] Follow with live local Supabase/PostgreSQL HTTP integration after the local runtime is available.
