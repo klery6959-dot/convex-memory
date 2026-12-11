@@ -17,7 +17,7 @@
     "test:integration": "node --experimental-strip-types --test tests/integration/capture-api.integration.test.mjs"
   },
   "devDependencies": {
-    "@netlify/functions": "^3.1.10"
+    "@netlify/functions": "7.0.0"
   },
   "engines": {
     "node": ">=22"
