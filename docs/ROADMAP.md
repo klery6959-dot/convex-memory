@@ -16,6 +16,7 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - [x] Add static migration contract-check script and npm command.
 - [x] Add migration SQL draft to repository (not yet generated/validated with Supabase CLI).
 - [ ] Finalize schema after local PostgreSQL review.
+- [x] Add isolated local Supabase CLI configuration and pgTAP verification suite (execution blocked by unavailable local container runtime).
 - [ ] Generate and validate versioned local migration with pinned Supabase CLI.
 - [ ] Add RLS policies and authorization tests.
 - [ ] Verify immutable message storage and hash generation against PostgreSQL.
