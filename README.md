@@ -2,7 +2,7 @@
 
 A personal conversation-memory archive designed to preserve original conversation messages, their ordering, provenance, and verifiable integrity.
 
-> **Project status:** Planning and repository bootstrap. No application code, database schema, migrations, API, or deployment has been implemented yet.
+> **Project status:** Repository scaffold and Database Foundation v1 schema draft are committed. The migration has not been applied or validated against PostgreSQL. No production deployment exists.
 
 ## Goals
 
@@ -25,6 +25,7 @@ A personal conversation-memory archive designed to preserve original conversatio
 
 - [Architecture overview](docs/architecture/overview.md)
 - [Database blueprint](docs/architecture/database-blueprint-v1.md)
+- [Database schema v1 and RLS design](docs/architecture/database-schema-v1.md)
 - [API and MCP specification](docs/architecture/api-mcp-spec-v1.md)
 - [Capture integration](docs/architecture/capture-integration-v1.md)
 - [Security and threat model](docs/security/threat-model-v1.md)
@@ -46,4 +47,4 @@ This repository is intentionally public. Keep it limited to source code, technic
 
 ## Implementation status
 
-The repository now includes an initial monorepo scaffold: a React/Vite dashboard shell, a shared TypeScript core package, a Netlify health-function placeholder, workspace scripts, and a GitHub Actions validation workflow. These are starter foundations only. No database schema, migrations, authentication flow, capture adapter, MCP server, or production deployment has been implemented.
+The repository now includes an initial monorepo scaffold: a React/Vite dashboard shell, a shared TypeScript core package, a Netlify health-function placeholder, workspace scripts, and a GitHub Actions validation workflow. These are starter foundations only. A first database schema/migration draft now exists in the repository only. It has not been executed or PostgreSQL-validated. Authentication, capture adapter, MCP server, and production deployment remain unimplemented.
