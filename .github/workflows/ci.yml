@@ -33,5 +33,7 @@ jobs:
         run: npm run test:adapters
       - name: Test sequential batch sender
         run: npm run test:sender
+      - name: Test MCP security boundary
+        run: npm run test:mcp
       - name: Build dashboard
         run: npm run build
