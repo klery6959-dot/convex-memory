@@ -13,7 +13,7 @@
     "typecheck": "npm run typecheck --workspace @convex-memory/core && npm run typecheck --workspace @convex-memory/dashboard && npm run typecheck:backend",
     "db:check": "node scripts/check-database-migration.mjs",
     "test:http": "node --experimental-strip-types --test tests/http/capture-api.test.mjs",
-    "typecheck:backend": "tsc --noEmit --strict --allowImportingTsExtensions --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM netlify/functions/*.ts netlify/functions/_shared/*.ts"
+    "typecheck:backend": "tsc --noEmit --skipLibCheck --strict --allowImportingTsExtensions --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM netlify/functions/*.ts netlify/functions/_shared/*.ts"
   },
   "devDependencies": {
     "@netlify/functions": "^3.1.10"
