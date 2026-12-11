@@ -24,5 +24,7 @@ jobs:
         run: npm run typecheck
       - name: Check database migration contracts
         run: npm run db:check
+      - name: Test Capture HTTP API handlers
+        run: npm run test:http
       - name: Build dashboard
         run: npm run build
