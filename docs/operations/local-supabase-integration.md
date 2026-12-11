@@ -48,3 +48,17 @@ This workflow verifies the real local Supabase/PostgreSQL stack in CI. It does n
 - The npm audit after upgrading `@netlify/functions` to 7.0.0 and adding `@types/node` 22.20.7 reported 0 critical, 0 high, 0 moderate, and 0 low vulnerabilities.
 
 The successful pgTAP run proves the repository migrations, least-privilege grants, RLS checks, message immutability, event idempotency, hash validation, and transaction rollback tests execute on PostgreSQL. It does not yet prove the Netlify handler integration tests against local Auth/PostgREST until that final workflow step passes.
+
+
+## Verified execution record — 2026-12-11 (successful)
+
+Workflow run **48690107369** completed successfully:
+- Local Supabase stack started and repository migrations applied to disposable local PostgreSQL.
+- pgTAP: **14 tests passed, 0 failures**.
+- Real HTTP integration: **5 tests passed, 0 failures** against local Auth, PostgREST, and the ingestion RPC.
+- Dependency audit: **0 vulnerabilities** (0 critical, high, moderate, and low).
+- The local stack was stopped successfully after the tests.
+
+HTTP assertions confirmed two-user owner isolation, authenticated source creation and reads, exact content preservation and SHA-256, event idempotency and payload-conflict behavior, atomic rollback on a later batch conflict, and disabled-source rejection.
+
+The workflow uses a loopback-only URL guard and a disposable GitHub Actions local stack. No hosted project was linked or modified, and no deployment was run.
