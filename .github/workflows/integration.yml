@@ -1,0 +1,74 @@
+name: Local Supabase Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  local-supabase-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download source snapshot
+        run: |
+          curl --fail --silent --show-error --location \
+            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/\${GITHUB_SHA} \
+            | tar -xz --strip-components=1
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - name: Install dependencies
+        run: npm install
+      - name: Start ephemeral local Supabase
+        run: supabase start
+      - name: Apply repository migrations to local database only
+        run: supabase db reset
+      - name: Run pgTAP database tests against local database
+        run: supabase test db
+      - name: Export local Supabase credentials
+        run: |
+          supabase status --env \
+            --override-name API_URL=SUPABASE_URL \
+            --override-name ANON_KEY=SUPABASE_PUBLISHABLE_KEY \
+            --override-name SERVICE_ROLE_KEY=SUPABASE_SERVICE_ROLE_KEY \
+            >> "$GITHUB_ENV"
+      - name: Run real Auth, PostgREST and RPC integration tests
+        run: npm run test:integration
+      - name: Stop ephemeral local Supabase
+        if: always()
+        run: supabase stop || true
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download source snapshot
+        run: |
+          curl --fail --silent --show-error --location \
+            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/\${GITHUB_SHA} \
+            | tar -xz --strip-components=1
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run npm dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); const v=a.vulnerabilities||{}; console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,packages:Object.entries(v).map(([name,x])=>({name,severity:x.severity,range:x.range,fixAvailable:x.fixAvailable,via:x.via}))},null,2))"
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-dependency-audit
+          path: npm-audit.json
+          retention-days: 14
