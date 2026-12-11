@@ -20,7 +20,10 @@ create table public.conversations (
       and (
         completeness <> 'complete'
         or (
-          completeness_evidence->>'evidence_type' in ('source_manifest', 'source_checkpoint')
+          coalesce(
+            completeness_evidence->>'evidence_type' in ('source_manifest', 'source_checkpoint'),
+            false
+          )
           and nullif(btrim(completeness_evidence->>'source_reference'), '') is not null
         )
       )
@@ -103,6 +106,8 @@ end;
 $$;
 
 revoke all on function private.reject_message_mutation() from public, anon, authenticated;
+grant usage on schema private to service_role;
+grant execute on function private.reject_message_mutation() to service_role;
 
 create trigger messages_reject_update_delete
 before update or delete on public.messages
