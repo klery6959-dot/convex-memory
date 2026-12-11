@@ -37,7 +37,7 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - Backend configuration/health endpoint.
 
 **Remaining:**
-- [ ] Implement one authorized source adapter or export importer.
+- [x] Implement local ChatGPT Data Export adapter v1 with synthetic fixture tests (runtime CI verification pending).
 - [ ] Implement edit/delete/checkpoint/snapshot event ingestion.
 - [ ] Implement capture status and evidence-backed completeness.
 - [ ] Implement integrity verification.
@@ -114,3 +114,16 @@ Workflow [48690107369](https://github.com/klery6959-dot/convex-memory/actions/ru
 - Standard CI run 48690107351 also completed successfully.
 
 Coverage includes authenticated two-user owner isolation, Source Registry creation/read/update, exact Unicode/whitespace preservation, SHA-256 verification, event idempotency, changed-payload conflict, atomic rollback, and disabled-source rejection. Hosted Supabase and deployments were not touched.
+
+
+## Phase 2 — First authorized source adapter
+
+- [x] Select user-provided ChatGPT Data Export as the first adapter; reject scraping/session-token extraction and undocumented account APIs.
+- [x] Add a file-only adapter interface and parser for extracted conversation JSON files.
+- [x] Preserve source message IDs, timestamps, node/branch metadata, and original text-part boundaries.
+- [x] Add explicit diagnostics for unsupported multimodal message content.
+- [x] Build deterministic snapshot event IDs and batches capped at 100 messages without network side effects.
+- [x] Add synthetic fixture tests and include adapter tests in CI.
+- [ ] Verify adapter tests and TypeScript checks in GitHub Actions.
+- [ ] Add an explicit user-confirmed local import UI and sequential sender after preview review.
+- [ ] Evaluate ZIP extraction separately; no personal export has been connected or used.
