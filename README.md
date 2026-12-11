@@ -26,6 +26,7 @@ A personal conversation-memory archive designed to preserve original conversatio
 - [Architecture overview](docs/architecture/overview.md)
 - [Database blueprint](docs/architecture/database-blueprint-v1.md)
 - [Database schema v1 and RLS design](docs/architecture/database-schema-v1.md)
+- [Local database review workflow](docs/operations/local-database-review.md)
 - [API and MCP specification](docs/architecture/api-mcp-spec-v1.md)
 - [Capture integration](docs/architecture/capture-integration-v1.md)
 - [Security and threat model](docs/security/threat-model-v1.md)
