@@ -3,6 +3,7 @@
 -- Raw message content is stored once in public.messages; search index stores tokens only.
 
 create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
 
 create table public.conversations (
   id uuid primary key default gen_random_uuid(),
@@ -181,48 +182,30 @@ revoke all on public.conversations, public.capture_sources, public.messages,
   public.capture_events, public.integrity_checks, public.message_search
   from anon;
 
-grant select, insert on public.conversations to authenticated;
-grant select, insert on public.capture_sources to authenticated;
-grant select, insert on public.messages to authenticated;
-grant select, insert on public.capture_events to authenticated;
-grant select, insert on public.integrity_checks to authenticated;
+-- The dashboard/client is read-only. All writes go through the authenticated backend.
+-- The backend derives owner_id from the validated session before using its server-only key.
+grant select on public.conversations to authenticated;
+grant select on public.capture_sources to authenticated;
+grant select on public.messages to authenticated;
+grant select on public.capture_events to authenticated;
+grant select on public.integrity_checks to authenticated;
 grant select on public.message_search to authenticated;
 
 create policy conversations_select_own
   on public.conversations for select to authenticated
   using ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-create policy conversations_insert_own
-  on public.conversations for insert to authenticated
-  with check ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-
 create policy capture_sources_select_own
   on public.capture_sources for select to authenticated
   using ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-create policy capture_sources_insert_own
-  on public.capture_sources for insert to authenticated
-  with check ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-
 create policy messages_select_own
   on public.messages for select to authenticated
   using ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-create policy messages_insert_own
-  on public.messages for insert to authenticated
-  with check ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-
 create policy capture_events_select_own
   on public.capture_events for select to authenticated
   using ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-create policy capture_events_insert_own
-  on public.capture_events for insert to authenticated
-  with check ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-
 create policy integrity_checks_select_own
   on public.integrity_checks for select to authenticated
   using ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-create policy integrity_checks_insert_own
-  on public.integrity_checks for insert to authenticated
-  with check ((select auth.uid()) is not null and owner_id = (select auth.uid()));
-
 create policy message_search_select_own
   on public.message_search for select to authenticated
   using ((select auth.uid()) is not null and owner_id = (select auth.uid()));
