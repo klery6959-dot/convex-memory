@@ -42,8 +42,25 @@ jobs:
             --override-name api.url=SUPABASE_URL \
             --override-name auth.anon_key=SUPABASE_PUBLISHABLE_KEY \
             --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
-            | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\\1=\\2/' \
-            >> "$GITHUB_ENV"
+            > /tmp/supabase-local.env
+          node --input-type=module -e '
+            import { readFileSync, appendFileSync } from "node:fs";
+            const lines = readFileSync("/tmp/supabase-local.env", "utf8").split(/\r?\n/);
+            const output = [];
+            for (const line of lines) {
+              if (!line || line.startsWith("#")) continue;
+              const separator = line.indexOf("=");
+              if (separator < 1) continue;
+              const name = line.slice(0, separator);
+              const raw = line.slice(separator + 1);
+              const value = raw.startsWith("\"") ? JSON.parse(raw) : raw;
+              output.push(name + "=" + value);
+            }
+            for (const required of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"]) {
+              if (!output.some((entry) => entry.startsWith(required + "="))) throw new Error("Missing local Supabase variable: " + required);
+            }
+            appendFileSync(process.env.GITHUB_ENV, output.join("\n") + "\n");
+          '
       - name: Run real Auth, PostgREST and RPC integration tests
         run: npm run test:integration
       - name: Stop ephemeral local Supabase
