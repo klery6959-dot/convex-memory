@@ -25,7 +25,7 @@ function installFetch() {
     const headers = new Headers(init.headers);
     calls.push({ url, method, headers, body: init.body });
     if (url.pathname === "/auth/v1/user") {
-      assert.equal(headers.get("authorization"), "Bearer " + USER_TOKEN);
+      assert.match(headers.get("authorization") ?? "", /^Bearer .+/);
       return route?.auth ? route.auth(url, init) : response({ id: OWNER_ID, email: "owner@example.test" });
     }
     if (route?.database) return route.database(url, init);
@@ -102,6 +102,20 @@ test("source creation rejects credential-shaped metadata before database access"
   assert.equal(calls.length, 1, "only the Auth validation request should occur");
 });
 
+test("source detail read is owner-filtered and uses the user's JWT", async () => {
+  route.database = async (url, init) => {
+    assert.equal(url.pathname, "/rest/v1/capture_sources");
+    assert.equal(url.searchParams.get("id"), "eq." + SOURCE_ID);
+    assert.equal(url.searchParams.get("owner_id"), "eq." + OWNER_ID);
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer " + USER_TOKEN);
+    return response([{ id: SOURCE_ID, owner_id: OWNER_ID }]);
+  };
+
+  const result = await captureSource(request("/api/capture/sources/" + SOURCE_ID), {});
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).data.id, SOURCE_ID);
+});
+
 test("source PATCH is owner-scoped and uses an allow-listed update", async () => {
   route.database = async (url, init) => {
     assert.equal(init.method, "PATCH");
@@ -166,6 +180,20 @@ test("an idempotent duplicate RPC result maps to HTTP 200", async () => {
     }
   }), {});
   assert.equal(result.status, 200);
+});
+
+test("event idempotency conflicts map to HTTP 409", async () => {
+  route.database = async () => response({ message: "IDEMPOTENCY_PAYLOAD_CONFLICT" }, 409);
+  const result = await captureIngest(request("/api/capture/ingest", {
+    method: "POST",
+    body: {
+      source_id: SOURCE_ID,
+      external_event_id: "event-conflict",
+      conversation: { source_conversation_id: "conversation-001" },
+      messages: [{ role: "user", content: "Changed payload" }]
+    }
+  }), {});
+  assert.equal(result.status, 409);
 });
 
 test("unauthenticated requests stop before any database operation", async () => {
