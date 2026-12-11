@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
+import ChatGPTExportImportReview from "./components/ChatGPTExportImportReview";
 
-const modules = ["Overview", "Conversations", "Messages", "Search", "Capture Monitor", "Integrity", "Sources", "Settings"] as const;
+const modules = ["Overview", "Conversations", "Messages", "Search", "Capture Monitor", "Integrity", "Sources", "Local Import", "Settings"] as const;
 type ModuleName = (typeof modules)[number];
 type HealthState = {
   status: string;
@@ -238,6 +239,7 @@ export default function App() {
     "Capture Monitor": "Track authorized source adapters, ingestion events, and capture evidence.",
     Integrity: "Review SHA-256 verification results for archived messages.",
     Sources: "Manage the authorized systems that are allowed to provide archive data.",
+    "Local Import": "Review an explicitly selected ChatGPT export locally before any ingestion is authorized.",
     Settings: "Review application configuration and environment readiness."
   };
   const backendLabel = health ? "Backend responding" : healthError ? "Backend unavailable" : "Checking backend";
@@ -410,6 +412,8 @@ export default function App() {
         {activeModule === "Capture Monitor" && <EmptyState title="No capture activity" description="The monitor will show ingestion events, source checkpoints, failures, and evidence-backed completeness when authorized adapters are implemented." />}
         {activeModule === "Integrity" && <EmptyState title="No integrity reports yet" description="Integrity reports will be generated after messages are ingested and their stored SHA-256 hashes are verified." />}
         {activeModule === "Sources" && <EmptyState title="No authorized sources" description="Source adapters will be listed here after their authentication and ingestion contracts are implemented." />}
+
+        {activeModule === "Local Import" && <ChatGPTExportImportReview />}
 
         {activeModule === "Settings" && (
           <section className="section-block">
