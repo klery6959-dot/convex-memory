@@ -125,7 +125,7 @@ Coverage includes authenticated two-user owner isolation, Source Registry creati
 - [x] Build deterministic snapshot event IDs and batches capped at 100 messages without network side effects.
 - [x] Add synthetic fixture tests and include adapter tests in CI.
 - [ ] Verify adapter tests and TypeScript checks in GitHub Actions.
-- [x] Add local-only ChatGPT export review UI with file selection, preview, diagnostics, and a non-transmitting review confirmation (CI type-check/build passed; manual browser acceptance pending).\n- [ ] Add a separate explicit ingestion-confirmation UI and sequential sender after preview review.
+- [x] Add local-only ChatGPT export review UI with file selection, preview, diagnostics, and a non-transmitting review confirmation (CI type-check/build passed; manual browser acceptance pending).\n- [x] Add a separate explicit ingestion-confirmation UI and sequential sender after preview review (runtime CI verification pending).
 - [ ] Evaluate ZIP extraction separately; no personal export has been connected or used.
 
 
@@ -140,3 +140,14 @@ Coverage includes authenticated two-user owner isolation, Source Registry creati
 - [x] Validate TypeScript, adapter tests, HTTP tests, and dashboard production build in CI run 48700273500.
 - [ ] Perform manual browser acceptance testing with synthetic JSON only.
 - [ ] Implement a separate, explicit ingestion confirmation and sequential batch sender.
+
+## Phase 2 — Explicit ingestion confirmation and sequential sender
+
+- [x] Load only existing enabled `export_import` source records; require a valid registered UUID and never auto-register.
+- [x] Build deterministic batches capped at 100 messages and show exact transmission totals before sending.
+- [x] Require a separate final acknowledgement and explicit send action after local review confirmation.
+- [x] Send batches sequentially and stop after an HTTP failure or unknown network outcome.
+- [x] Track per-batch pending/sending/succeeded/failed/unknown states.
+- [x] Retry failed or unknown batches with the same deterministic external event ID and unchanged request payload.
+- [ ] Verify dashboard type-check/build and synthetic test suites in GitHub Actions.
+- [ ] Complete manual browser acceptance testing using synthetic JSON only.
