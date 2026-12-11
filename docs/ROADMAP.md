@@ -6,9 +6,9 @@ This roadmap tracks intended work. Checkboxes are not marked complete until veri
 
 - [x] Confirm repository ownership and access.
 - [x] Establish planning documentation baseline.
-- [ ] Add initial application/package scaffold.
-- [ ] Add contribution and development instructions.
-- [ ] Add CI checks for formatting, linting, and type checking.
+- [x] Add initial application/package scaffold.
+- [x] Add contribution and development instructions.
+- [x] Add CI checks for type checking and dashboard build.
 
 ## Phase 1 — Database foundation
 
