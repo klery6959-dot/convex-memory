@@ -36,3 +36,22 @@ A separate, explicit ingestion-confirmation workflow can be added after the user
 - send batches sequentially to the authenticated capture API;
 - show per-batch outcomes and safe retry behavior;
 - never auto-register sources or send on file selection/review confirmation.
+
+## Explicit ingestion confirmation and sequential sender v1
+
+**Status:** Implemented in the dashboard; CI and synthetic test verification pending.
+
+After the local review is explicitly confirmed, a separate ingestion panel becomes available. The panel:
+- Loads the authenticated account's existing source registry only after the user presses **Load registered sources**.
+- Filters to enabled UUID sources with adapter type `export_import`; it never creates or registers a source.
+- Builds deterministic ingestion requests with the adapter's existing stable external event IDs and a maximum of 100 messages per batch.
+- Shows batch and message totals, parser diagnostic count, skipped-message count, selected source identity, and unknown completeness before transmission.
+- Requires a distinct final checkbox and **AUTHORIZE & SEND BATCHES** action.
+- Sends requests sequentially to `POST /api/capture/ingest`; it does not start the next batch after an HTTP failure or an unknown network outcome.
+- Shows each batch as pending, sending, succeeded, failed, or unknown, including safe response counts where available.
+- Retries a failed or unknown batch using the same in-memory request object, source ID, external event ID, and payload. The backend's event idempotency contract makes an ambiguous retry safe; a duplicate response is treated as success.
+- Does not persist batch payloads or raw message content in browser storage or logs.
+
+The sender is scoped to the currently authenticated archive session. It does not authenticate to ChatGPT or connect a personal ChatGPT account. Actual transmission only occurs after the separate final confirmation. This implementation has not been exercised against a hosted database or deployed service.
+
+Manual browser acceptance with synthetic data remains required. CI should verify type-check/build and the existing synthetic adapter/HTTP suites before marking this increment verified.
