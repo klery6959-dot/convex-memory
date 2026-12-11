@@ -42,6 +42,7 @@ jobs:
             --override-name api.url=SUPABASE_URL \
             --override-name auth.anon_key=SUPABASE_PUBLISHABLE_KEY \
             --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
+            | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\\1=\\2/' \
             >> "$GITHUB_ENV"
       - name: Run real Auth, PostgREST and RPC integration tests
         run: npm run test:integration
