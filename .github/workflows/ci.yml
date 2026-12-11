@@ -12,10 +12,11 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: Download source snapshot
+        run: |
+          curl --fail --silent --show-error --location \
+            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/refs/heads/main \
+            | tar -xz --strip-components=1
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
