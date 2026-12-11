@@ -36,7 +36,7 @@ function numericField(body: unknown, key: string): number | undefined {
   if (!body || typeof body !== "object" || !("data" in body)) return undefined;
   const data = body.data;
   if (!data || typeof data !== "object" || !(key in data)) return undefined;
-  const value = data[key];
+  const value = (data as Record<string, unknown>)[key];
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
