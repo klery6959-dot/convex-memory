@@ -65,6 +65,9 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"sign-in" | "forgot" | "recovery">("sign-in");
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -106,27 +109,77 @@ export default function App() {
       setAuthReady(true);
       return;
     }
+    if (window.location.hash.includes("type=recovery")) setAuthMode("recovery");
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setAuthReady(true);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") setAuthMode("recovery");
     });
     return () => subscription.unsubscribe();
   }, []);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!supabase || !email.trim() || !password) return;
+    setAuthBusy(true);
+    setAuthMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      setAuthMessage(error ? error.message : "");
+    } catch {
+      setAuthMessage("Unable to sign in right now. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!supabase || !email.trim()) return;
     setAuthBusy(true);
     setAuthMessage("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin }
-    });
-    setAuthMessage(error ? error.message : "Sign-in link sent. Check your email to continue.");
-    setAuthBusy(false);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin
+      });
+      setAuthMessage(error ? error.message : "If an account exists for that email, a password reset link has been sent.");
+    } catch {
+      setAuthMessage("Unable to request a password reset right now. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || password.length < 8) {
+      setAuthMessage("Use a password with at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setAuthMessage("The passwords do not match.");
+      return;
+    }
+    setAuthBusy(true);
+    setAuthMessage("");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setAuthMessage(error.message);
+      } else {
+        setPassword("");
+        setConfirmPassword("");
+        setAuthMode("sign-in");
+        setAuthMessage("Password updated successfully.");
+      }
+    } catch {
+      setAuthMessage("Unable to update the password right now. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
   async function signOut() {
@@ -303,27 +356,52 @@ export default function App() {
     return <main className="auth-screen"><div className="auth-card"><div className="brand-mark">CM</div><h1>Convex Memory</h1><p>Preparing your private archive...</p></div></main>;
   }
 
-  if (!supabase || !session) {
+  if (!supabase || !session || authMode === "recovery") {
+    const recoveryMode = authMode === "recovery" && Boolean(session);
     return (
       <main className="auth-screen">
         <section className="auth-card">
           <div className="brand-mark">CM</div>
           <p className="eyebrow">PERSONAL MEMORY SYSTEM</p>
-          <h1>{supabase ? "Sign in to your archive" : "Connect Supabase Auth"}</h1>
+          <h1>{!supabase ? "Connect Supabase Auth" : recoveryMode ? "Set a new password" : authMode === "forgot" ? "Reset your password" : "Sign in to your archive"}</h1>
           {!supabase ? (
-            <p className="auth-copy">Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to the dashboard environment to activate email sign-in.</p>
+            <p className="auth-copy">Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to the dashboard environment to activate authentication.</p>
+          ) : recoveryMode ? (
+            <>
+              <p className="auth-copy">Choose a new password for your Convex Memory account.</p>
+              <form className="auth-form" onSubmit={updatePassword}>
+                <label htmlFor="new-password">New password</label>
+                <input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
+                <label htmlFor="confirm-password">Confirm new password</label>
+                <input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+                <button type="submit" disabled={authBusy}>{authBusy ? "Updating..." : "Update password"}</button>
+              </form>
+            </>
+          ) : authMode === "forgot" ? (
+            <>
+              <p className="auth-copy">Enter the email address associated with your account. We will send a password reset link if the account exists.</p>
+              <form className="auth-form" onSubmit={requestPasswordReset}>
+                <label htmlFor="email">Email address</label>
+                <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+                <button type="submit" disabled={authBusy}>{authBusy ? "Sending..." : "Send reset link"}</button>
+                <button className="auth-secondary-button" type="button" onClick={() => { setAuthMode("sign-in"); setAuthMessage(""); }}>Back to sign in</button>
+              </form>
+            </>
           ) : (
             <>
-              <p className="auth-copy">Enter your email. Supabase will send a secure sign-in link.</p>
+              <p className="auth-copy">Sign in with your email address and password.</p>
               <form className="auth-form" onSubmit={signIn}>
                 <label htmlFor="email">Email address</label>
                 <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-                <button type="submit" disabled={authBusy}>{authBusy ? "Sending link..." : "Send sign-in link"}</button>
+                <label htmlFor="password">Password</label>
+                <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+                <button type="submit" disabled={authBusy}>{authBusy ? "Signing in..." : "Sign in"}</button>
+                <button className="auth-secondary-button" type="button" onClick={() => { setAuthMode("forgot"); setAuthMessage(""); }}>Forgot password?</button>
               </form>
-              {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
             </>
           )}
-          <p className="auth-foot">Only authenticated sessions can access archive APIs. Row-level security remains enforced by the database.</p>
+          {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
+          <p className="auth-foot">Sessions are securely persisted by Supabase on this browser. Only authenticated sessions can access archive APIs; database row-level security remains enforced.</p>
         </section>
       </main>
     );
