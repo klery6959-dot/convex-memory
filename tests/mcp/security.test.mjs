@@ -54,7 +54,7 @@ test("rejects unauthenticated MCP requests with OAuth resource metadata challeng
 test("rejects invalid bearer tokens before any archive query", async () => {
   process.env.SUPABASE_URL = "https://example-project.supabase.co";
   process.env.SUPABASE_PUBLISHABLE_KEY = "public-test-key";
-  const calls: string[] = [];
+  const calls = [];
   globalThis.fetch = async (input) => {
     calls.push(String(input));
     return new Response(JSON.stringify({ message: "invalid token" }), { status: 401 });
