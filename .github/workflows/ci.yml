@@ -31,5 +31,7 @@ jobs:
         run: npm run test:http
       - name: Test authorized source adapters
         run: npm run test:adapters
+      - name: Test sequential batch sender
+        run: npm run test:sender
       - name: Build dashboard
         run: npm run build
