@@ -649,6 +649,16 @@ export default function App() {
             </section>
           )}
 
+          {activeModule === "Settings" && (
+            <section className="story-card story-settings story-mcp-settings">
+              <div className="story-section-heading"><div><p className="eyebrow">CHATGPT INTEGRATION</p><h2>MCP connection</h2></div><span className="story-neutral-chip">OAuth setup pending</span></div>
+              <div className="detail-meta"><span>Streamable HTTP endpoint</span><b>{window.location.origin + "/mcp"}</b></div>
+              <div className="detail-meta"><span>Authentication</span><b>Supabase OAuth 2.1 · user-scoped access token</b></div>
+              <div className="detail-meta"><span>Available read-only tools</span><b>list_conversations · get_conversation · search_messages · list_sources</b></div>
+              <p className="settings-note">The endpoint is protected by Supabase user authentication and database RLS. Before connecting an MCP client, enable Supabase OAuth Server, configure the authorization path as /oauth/consent, review dynamic client registration, and verify asymmetric JWT signing. Do not share access tokens manually.</p>
+            </section>
+          )}
+
           <footer className="story-footer"><span>CONVEX MEMORY</span><span>BACKEND · {health ? "RESPONDING" : healthError ? "UNAVAILABLE" : "CHECKING"}</span></footer>
         </div>
       </main>
