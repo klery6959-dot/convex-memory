@@ -12,8 +12,10 @@ This roadmap tracks intended work. Checkboxes are not marked complete until veri
 
 ## Phase 1 — Database foundation
 
-- [ ] Finalize schema and constraints.
-- [ ] Create versioned local migrations.
+- [x] Draft six-table schema, constraints, indexes, and owner-scoped RLS design in repository.
+- [x] Add migration SQL draft to repository (not yet generated/validated with Supabase CLI).
+- [ ] Finalize schema after local PostgreSQL review.
+- [ ] Generate and validate versioned local migration with pinned Supabase CLI.
 - [ ] Add RLS policies and authorization tests.
 - [ ] Implement immutable message storage and hash generation.
 - [ ] Implement atomic/idempotent batch ingestion.
