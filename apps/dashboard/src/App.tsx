@@ -41,6 +41,18 @@ type TranscriptMessage = SearchMessage & {
 type MessageDetail = TranscriptMessage & {
   captured_at: string;
 };
+type CaptureSource = {
+  id: string;
+  source_key: string;
+  adapter_type: string;
+  adapter_version: string | null;
+  display_name: string;
+  is_enabled: boolean;
+  last_received_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+const SOURCE_PAGE_LIMIT = 100;
 
 function EmptyState({ title, description }: { title: string; description: string }) {
   return <section className="empty-state"><div className="empty-symbol">—</div><h3>{title}</h3><p>{description}</p></section>;
@@ -72,6 +84,10 @@ export default function App() {
   const [selectedMessage, setSelectedMessage] = useState<MessageDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
+  const [sources, setSources] = useState<CaptureSource[]>([]);
+  const [sourcesLoaded, setSourcesLoaded] = useState(false);
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [sourcesError, setSourcesError] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -117,7 +133,10 @@ export default function App() {
     if (!supabase) return;
     await supabase.auth.signOut();
     setConversations([]);
+    setConversationCursor(null);
     setSearchResults([]);
+    setSources([]);
+    setSourcesLoaded(false);
     setActiveModule("Overview");
   }
 
@@ -147,6 +166,32 @@ export default function App() {
       setConversations([]);
       setConversationCursor(null);
       void loadConversations(null);
+    }
+  }, [activeModule, session?.access_token]);
+
+  async function loadSources() {
+    if (!session) return;
+    setSourcesLoading(true);
+    setSourcesError("");
+    try {
+      const response = await fetch(`/api/capture/sources?limit=${SOURCE_PAGE_LIMIT}`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+        cache: "no-store"
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error || "Unable to load the source registry.");
+      setSources(Array.isArray(body?.data) ? body.data as CaptureSource[] : []);
+      setSourcesLoaded(true);
+    } catch (error) {
+      setSourcesError(error instanceof Error ? error.message : "Unable to load the source registry.");
+    } finally {
+      setSourcesLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if ((activeModule === "Overview" || activeModule === "Sources") && session) {
+      void loadSources();
     }
   }, [activeModule, session?.access_token]);
 
@@ -242,6 +287,16 @@ export default function App() {
     "Local Import": "Review an explicitly selected ChatGPT export locally before any ingestion is authorized.",
     Settings: "Review application configuration and environment readiness."
   };
+  const enabledSourceCount = sources.filter((source) => source.is_enabled).length;
+  const sourceCountLabel = sources.length >= SOURCE_PAGE_LIMIT ? `${sources.length}+` : String(sources.length);
+  const sourceMetric = sourcesError
+    ? { value: "Unavailable", note: "The source registry could not be loaded." }
+    : !sourcesLoaded
+      ? { value: "—", note: sourcesLoading ? "Loading source registry…" : "Not loaded yet" }
+      : { value: sourceCountLabel, note: sources.length === 0 ? "No sources registered for this account" : `${enabledSourceCount} enabled · from the source registry` };
+  const conversationMetric = conversations.length > 0
+    ? { value: conversationCursor ? `${conversations.length}+` : String(conversations.length), note: conversationCursor ? "Loaded so far · more pages available" : "All conversation records loaded" }
+    : { value: "—", note: "Not loaded · open Conversations to load records" };
   const backendLabel = health ? "Backend responding" : healthError ? "Backend unavailable" : "Checking backend";
 
   if (!authReady) {
@@ -275,161 +330,244 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand-row">
-          <div className="brand-mark">CM</div>
-          <div className="brand-copy"><strong>Convex Memory</strong><span>Personal archive</span></div>
-        </div>
-        <nav aria-label="Main navigation">
+    <div className="story-shell">
+      <main className="story-frame">
+        <header className="story-topbar">
+          <div className="story-brand">
+            <div className="story-mark" aria-hidden="true">CM</div>
+            <div className="story-brand-copy">
+              <strong>Convex Memory</strong>
+              <span>Personal archive</span>
+            </div>
+          </div>
+          <div className="story-account">
+            <span className={healthError ? "story-status is-error" : "story-status"}>
+              <i />{backendLabel}
+            </span>
+            <span className="story-account-email">{session.user.email}</span>
+            <button className="story-icon-button" type="button" onClick={signOut} aria-label="Sign out" title="Sign out">↗</button>
+          </div>
+        </header>
+
+        <nav className="story-tabs" aria-label="Main navigation">
           {modules.map((item, index) => (
-            <button className={activeModule === item ? "nav-item active" : "nav-item"} key={item} type="button" onClick={() => setActiveModule(item)} aria-current={activeModule === item ? "page" : undefined}>
-              <span className="nav-index">{String(index + 1).padStart(2, "0")}</span>{item}
+            <button
+              className={activeModule === item ? "story-tab is-active" : "story-tab"}
+              key={item}
+              type="button"
+              onClick={() => setActiveModule(item)}
+              aria-current={activeModule === item ? "page" : undefined}
+            >
+              <span>{String(index + 1).padStart(2, "0")}</span>{item}
             </button>
           ))}
         </nav>
-        <div className="sidebar-foot">BUILD 0.4 · TRANSCRIPT READ API</div>
-      </aside>
 
-      <main className="main-content">
-        <header className="topbar">
-          <span className="eyebrow">PERSONAL MEMORY SYSTEM</span>
-          <div className="account-tools"><span className={healthError ? "status status-error" : "status"}><i />{backendLabel}</span><span className="account-email">{session.user.email}</span><button className="signout-button" type="button" onClick={signOut}>Sign out</button></div>
-        </header>
-
-        <section className="welcome">
-          <p className="eyebrow">{activeModule.toUpperCase()}</p>
-          <h1>{activeModule === "Overview" ? <>Your conversations,<br /><em>preserved with provenance.</em></> : activeModule}</h1>
-          <p className="intro">{pageDescriptions[activeModule]}</p>
-        </section>
-
-        {activeModule === "Overview" && (
-          <>
-            <section className="notice" aria-labelledby="status-title">
-              <div className="notice-icon">i</div>
-              <div><h2 id="status-title">Authenticated workspace</h2><p>The dashboard now supports Supabase email sign-in, owner-scoped conversation and search APIs, and read-only transcript/message inspection. Capture ingestion is still not connected.</p></div>
-              <span className="pill">AUTHENTICATED</span>
-            </section>
-            <section className="metrics" aria-label="Archive status">
-              <article className="metric-card"><span className="metric-label">Capture sources</span><strong>0</strong><small>No authorized adapters connected</small></article>
-              <article className="metric-card"><span className="metric-label">Archived conversations</span><strong>—</strong><small>Open Conversations to load records</small></article>
-              <article className="metric-card"><span className="metric-label">Integrity checks</span><strong>—</strong><small>Available after ingestion</small></article>
-            </section>
-            <section className="section-block">
-              <div className="section-heading"><div><p className="eyebrow">IMPLEMENTATION</p><h2>Foundation progress</h2></div><span className="pill">IN DEVELOPMENT</span></div>
-              <div className="progress-list">
-                <div><span>Interactive dashboard modules</span><b>Ready</b></div>
-                <div><span>Supabase email authentication</span><b>Implemented</b></div>
-                <div><span>Owner-scoped conversation API</span><b>Implemented</b></div>
-                <div><span>Full-text message search API</span><b>Implemented</b></div>
-                <div><span>Transcript and message detail viewer</span><b>Implemented</b></div>
-                <div><span>Capture ingestion and MCP tools</span><b>Next build phase</b></div>
-              </div>
-            </section>
-          </>
-        )}
-
-        {activeModule === "Conversations" && (
-          <section className="section-block">
-            <div className="section-heading"><div><p className="eyebrow">ARCHIVE</p><h2>Conversations</h2></div><button className="small-action" type="button" onClick={() => void loadConversations(null)} disabled={conversationLoading}>{conversationLoading ? "Loading..." : "Refresh"}</button></div>
-            {conversationError && <p className="inline-error" role="alert">{conversationError}</p>}
-            {conversations.length === 0 && !conversationLoading && !conversationError ? <EmptyState title="No conversations archived" description="No conversation records are currently visible to this account." /> : (
-              <div className="conversation-list">
-                {conversations.map((conversation) => (
-                  <article className="conversation-row" key={conversation.id}>
-                    <div className="conversation-main"><h3>{conversation.title || "Untitled conversation"}</h3><p>Updated {new Date(conversation.updated_at).toLocaleString()}</p></div>
-                    <span className={`completeness completeness-${conversation.completeness}`}>{conversation.completeness}</span>
-                    <button className="small-action" type="button" onClick={() => void openTranscript(conversation)}>Open transcript</button>
-                  </article>
-                ))}
-              </div>
-            )}
-            {conversationCursor && <button className="load-more" type="button" onClick={() => void loadConversations(conversationCursor)} disabled={conversationLoading}>{conversationLoading ? "Loading..." : "Load more"}</button>}
+        <div className="story-content">
+          <section className="story-heading">
+            <p className="eyebrow">{activeModule === "Overview" ? "YOUR LIBRARY" : activeModule.toUpperCase()}</p>
+            <h1>{activeModule === "Overview" ? <>Your conversations,<br /><em>kept with their history.</em></> : activeModule}</h1>
+            <p className="intro">{pageDescriptions[activeModule]}</p>
           </section>
-        )}
 
-        {activeModule === "Messages" && (
-          selectedConversation ? (
-            <section className="section-block transcript-section">
-              <div className="section-heading transcript-heading">
-                <div><p className="eyebrow">READ-ONLY TRANSCRIPT</p><h2>{selectedConversation.title || "Untitled conversation"}</h2><p className="transcript-subtitle">Completeness: {selectedConversation.completeness}</p></div>
-                <button className="small-action" type="button" onClick={() => setActiveModule("Conversations")}>Back to conversations</button>
+          {activeModule === "Overview" && (
+            <>
+              <section className="story-welcome-card">
+                <div className="story-welcome-copy">
+                  <span className="story-kicker">PRIVATE WORKSPACE</span>
+                  <h2>Your memory, in one place.</h2>
+                  <p>Browse original conversations, inspect message provenance, and review the evidence behind your archive.</p>
+                  <button className="story-primary-button" type="button" onClick={() => setActiveModule("Conversations")}>Browse conversations <span aria-hidden="true">→</span></button>
+                </div>
+                <div className="story-welcome-symbol" aria-hidden="true"><span>CM</span><i>✳</i></div>
+              </section>
+
+              <div className="story-section-heading">
+                <div><p className="eyebrow">ARCHIVE STATUS</p><h2>Workspace overview</h2></div>
+                <span className="story-status-label"><i />{backendLabel}</span>
               </div>
-              {transcriptError && <p className="inline-error" role="alert">{transcriptError}</p>}
-              {transcriptMessages.length === 0 && !transcriptLoading && !transcriptError ? <EmptyState title="No messages in this conversation" description="This conversation record currently has no visible archived messages." /> : (
-                <div className="transcript-layout">
-                  <div className="transcript-list" aria-label="Conversation messages">
-                    {transcriptMessages.map((message) => (
-                      <button
-                        className={selectedMessage?.id === message.id ? "transcript-message selected" : "transcript-message"}
-                        type="button"
-                        key={message.id}
-                        onClick={() => void openMessageDetail(message.id)}
-                      >
-                        <span className="transcript-message-meta"><b>{message.role}</b><span>#{message.sequence}</span><span>{new Date(message.captured_at).toLocaleString()}</span></span>
-                        <span className="transcript-message-content">{message.content}</span>
+              <section className="story-metrics" aria-label="Archive status">
+                <article className="story-metric">
+                  <span>Registered sources</span><strong className={sourceMetric.value === "Unavailable" ? "is-unavailable" : undefined}>{sourceMetric.value}</strong><small>{sourceMetric.note}</small>
+                </article>
+                <article className="story-metric">
+                  <span>Archived conversations</span><strong>{conversationMetric.value}</strong><small>{conversationMetric.note}</small>
+                </article>
+                <article className="story-metric">
+                  <span>Integrity reports</span><strong className="is-unavailable">Unavailable</strong><small>No integrity report API yet · per-message SHA-256 is shown in the inspector</small>
+                </article>
+              </section>
+
+              <section className="story-card story-progress-card">
+                <div className="story-section-heading">
+                  <div><p className="eyebrow">SYSTEM FOUNDATION</p><h2>Platform readiness</h2></div>
+                  <span className="story-neutral-chip">In development</span>
+                </div>
+                <div className="progress-list">
+                  <div><span>Supabase email authentication</span><b>Implemented</b></div>
+                  <div><span>Owner-scoped conversation API</span><b>Implemented</b></div>
+                  <div><span>Full-text message search API</span><b>Implemented</b></div>
+                  <div><span>Read-only transcript and message inspector</span><b>Implemented</b></div>
+                  <div><span>Capture source registry</span><b>Implemented</b></div>
+                  <div><span>Local export review and explicit ingestion</span><b>Implemented</b></div>
+                  <div><span>Integrity reports</span><b>Not available yet</b></div>
+                </div>
+              </section>
+            </>
+          )}
+
+          {activeModule === "Conversations" && (
+            <section className="story-card story-library">
+              <div className="story-section-heading">
+                <div><p className="eyebrow">ARCHIVE LIBRARY</p><h2>All conversations</h2><p className="story-muted-copy">Your preserved conversation records, in one list.</p></div>
+                <button className="story-secondary-button" type="button" onClick={() => void loadConversations(null)} disabled={conversationLoading}>{conversationLoading ? "Loading…" : "↻ Refresh"}</button>
+              </div>
+              {conversationError && <p className="inline-error" role="alert">{conversationError}</p>}
+              {conversationLoading && conversations.length === 0 && <p className="story-loading">Loading conversations…</p>}
+              {conversations.length === 0 && !conversationLoading && !conversationError ? (
+                <EmptyState title="Your library is empty" description="No conversation records are currently visible to this account. Once an authorized import is completed, your conversations will appear here." />
+              ) : (
+                <div className="story-conversation-list">
+                  {conversations.map((conversation, index) => (
+                    <article className="story-conversation-row" key={conversation.id}>
+                      <div className="story-row-index">{String(index + 1).padStart(2, "0")}</div>
+                      <button className="story-row-main" type="button" onClick={() => void openTranscript(conversation)}>
+                        <strong>{conversation.title || "Untitled conversation"}</strong>
+                        <span>Updated {new Date(conversation.updated_at).toLocaleString()}</span>
                       </button>
-                    ))}
-                  </div>
-                  <aside className="message-detail-panel" aria-live="polite">
-                    <p className="eyebrow">MESSAGE DETAIL</p>
-                    {detailLoading && <p className="search-hint">Loading message details...</p>}
-                    {detailError && <p className="inline-error" role="alert">{detailError}</p>}
-                    {!selectedMessage && !detailLoading && !detailError && <p className="detail-placeholder">Select a message to inspect its source metadata and stored SHA-256 digest.</p>}
-                    {selectedMessage && (
-                      <>
-                        <div className="detail-meta"><span>Role</span><b>{selectedMessage.role}</b></div>
-                        <div className="detail-meta"><span>Sequence</span><b>{selectedMessage.sequence}</b></div>
-                        <div className="detail-meta"><span>Captured</span><b>{new Date(selectedMessage.captured_at).toLocaleString()}</b></div>
-                        <div className="detail-meta"><span>Source message ID</span><b>{selectedMessage.source_message_id || "Not provided"}</b></div>
-                        <div className="detail-hash"><span>SHA-256</span><code>{selectedMessage.content_sha256}</code></div>
-                        <div className="detail-content"><span>Original content</span><p>{selectedMessage.content}</p></div>
-                      </>
-                    )}
-                  </aside>
+                      <span className={"completeness completeness-" + conversation.completeness}>{conversation.completeness}</span>
+                      <button className="story-open-button" type="button" onClick={() => void openTranscript(conversation)} aria-label="Open transcript">→</button>
+                    </article>
+                  ))}
                 </div>
               )}
-              {transcriptLoading && <p className="search-hint">Loading transcript...</p>}
-              {transcriptHasMore && transcriptAfter !== null && <button className="load-more" type="button" disabled={transcriptLoading} onClick={() => void loadTranscript(selectedConversation.id, transcriptAfter, true)}>{transcriptLoading ? "Loading..." : "Load next messages"}</button>}
+              {conversationCursor && <button className="load-more" type="button" onClick={() => void loadConversations(conversationCursor)} disabled={conversationLoading}>{conversationLoading ? "Loading…" : "Load more conversations"}</button>}
             </section>
-          ) : <EmptyState title="Select a conversation first" description="Open a conversation from the Conversations module to inspect its original message sequence." />
-        )}
+          )}
 
-        {activeModule === "Search" && (
-          <section className="section-block">
-            <label className="field-label" htmlFor="archive-search">Search the archive</label>
-            <input id="archive-search" className="search-input" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Enter at least 2 characters..." />
-            {searchLoading && <p className="search-hint">Searching indexed messages...</p>}
-            {searchError && <p className="inline-error" role="alert">{searchError}</p>}
-            {searchTerm.trim().length < 2 ? <EmptyState title="Archive search is ready" description="Enter at least two characters to search indexed messages." /> : !searchLoading && searchResults.length === 0 && !searchError ? <EmptyState title="No matching messages" description="No indexed message matched this query." /> : (
-              <div className="search-results">
-                {searchResults.map((message) => <article className="search-result" key={message.id}><div className="result-meta"><b>{message.role}</b><span>Message #{message.sequence}</span><span>{new Date(message.captured_at).toLocaleString()}</span></div><p>{message.content}</p></article>)}
+          {activeModule === "Messages" && (
+            selectedConversation ? (
+              <section className="story-card story-reader">
+                <div className="story-reader-header">
+                  <button className="story-back-button" type="button" onClick={() => setActiveModule("Conversations")}>← <span>All conversations</span></button>
+                  <span className={"completeness completeness-" + selectedConversation.completeness}>{selectedConversation.completeness}</span>
+                </div>
+                <div className="story-reader-title">
+                  <p className="eyebrow">READ-ONLY TRANSCRIPT</p>
+                  <h2>{selectedConversation.title || "Untitled conversation"}</h2>
+                  <p>Original message sequence · {transcriptMessages.length} messages loaded</p>
+                </div>
+                {transcriptError && <p className="inline-error" role="alert">{transcriptError}</p>}
+                {transcriptMessages.length === 0 && !transcriptLoading && !transcriptError ? (
+                  <EmptyState title="No messages in this conversation" description="This conversation record currently has no visible archived messages." />
+                ) : (
+                  <div className="story-transcript-layout">
+                    <div className="story-transcript-list" aria-label="Conversation messages">
+                      {transcriptMessages.map((message) => (
+                        <button
+                          className={selectedMessage?.id === message.id ? "story-message is-selected" : "story-message"}
+                          type="button"
+                          key={message.id}
+                          onClick={() => void openMessageDetail(message.id)}
+                        >
+                          <span className="story-message-topline"><b>{message.role}</b><span>#{message.sequence}</span><time>{new Date(message.captured_at).toLocaleString()}</time></span>
+                          <span className="story-message-content">{message.content}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <aside className="story-detail-panel" aria-live="polite">
+                      <div className="story-section-heading"><div><p className="eyebrow">MESSAGE INSPECTOR</p><h3>Message details</h3></div></div>
+                      {detailLoading && <p className="search-hint">Loading message details…</p>}
+                      {detailError && <p className="inline-error" role="alert">{detailError}</p>}
+                      {!selectedMessage && !detailLoading && !detailError && <p className="detail-placeholder">Select a message to inspect its source metadata and stored SHA-256 digest.</p>}
+                      {selectedMessage && (
+                        <>
+                          <div className="detail-meta"><span>Role</span><b>{selectedMessage.role}</b></div>
+                          <div className="detail-meta"><span>Sequence</span><b>{selectedMessage.sequence}</b></div>
+                          <div className="detail-meta"><span>Captured</span><b>{new Date(selectedMessage.captured_at).toLocaleString()}</b></div>
+                          <div className="detail-meta"><span>Source message ID</span><b>{selectedMessage.source_message_id || "Not provided"}</b></div>
+                          <div className="detail-hash"><span>SHA-256</span><code>{selectedMessage.content_sha256}</code></div>
+                          <div className="detail-content"><span>Original content</span><p>{selectedMessage.content}</p></div>
+                        </>
+                      )}
+                    </aside>
+                  </div>
+                )}
+                {transcriptLoading && <p className="search-hint">Loading transcript…</p>}
+                {transcriptHasMore && transcriptAfter !== null && <button className="load-more" type="button" disabled={transcriptLoading} onClick={() => void loadTranscript(selectedConversation.id, transcriptAfter, true)}>{transcriptLoading ? "Loading…" : "Load next messages"}</button>}
+              </section>
+            ) : <EmptyState title="Choose a conversation" description="Open a conversation from the archive library to inspect its original message sequence." />
+          )}
+
+          {activeModule === "Search" && (
+            <section className="story-card story-search">
+              <div className="story-section-heading"><div><p className="eyebrow">FIND IN ARCHIVE</p><h2>Search messages</h2><p className="story-muted-copy">Search indexed message content without changing the original archive.</p></div></div>
+              <label className="field-label" htmlFor="archive-search">Search phrase</label>
+              <input id="archive-search" className="search-input" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Enter at least 2 characters…" />
+              {searchLoading && <p className="search-hint">Searching indexed messages…</p>}
+              {searchError && <p className="inline-error" role="alert">{searchError}</p>}
+              {searchTerm.trim().length < 2 ? <EmptyState title="Search is ready" description="Enter at least two characters to search indexed messages." /> : !searchLoading && searchResults.length === 0 && !searchError ? <EmptyState title="No matching messages" description="No indexed message matched this query." /> : (
+                <div className="search-results">
+                  {searchResults.map((message) => (
+                    <article className="search-result" key={message.id}>
+                      <div className="result-meta"><b>{message.role}</b><span>Message #{message.sequence}</span><span>{new Date(message.captured_at).toLocaleString()}</span></div>
+                      <p>{message.content}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeModule === "Capture Monitor" && <section className="story-card"><EmptyState title="No capture activity" description="The monitor will show ingestion events, source checkpoints, failures, and evidence-backed completeness when authorized adapters are implemented." /></section>}
+          {activeModule === "Integrity" && <section className="story-card"><EmptyState title="No integrity reports yet" description="Integrity reports will be generated after messages are ingested and their stored SHA-256 hashes are verified." /></section>}
+          {activeModule === "Sources" && (
+            <section className="story-card story-library">
+              <div className="story-section-heading">
+                <div><p className="eyebrow">SOURCE REGISTRY</p><h2>Registered sources</h2><p className="story-muted-copy">Read-only view of the capture sources registered to this account.</p></div>
+                <button className="story-secondary-button" type="button" onClick={() => void loadSources()} disabled={sourcesLoading}>{sourcesLoading ? "Loading…" : "↻ Refresh"}</button>
               </div>
-            )}
-          </section>
-        )}
+              {sourcesError && <p className="inline-error" role="alert">{sourcesError}</p>}
+              {sourcesLoading && !sourcesLoaded && <p className="story-loading">Loading source registry…</p>}
+              {sourcesLoaded && sources.length === 0 && !sourcesError ? (
+                <EmptyState title="No registered sources" description="No capture sources are registered for this account. Local Import does not register sources automatically." />
+              ) : (
+                <div className="story-conversation-list">
+                  {sources.map((source) => (
+                    <article className="story-conversation-row story-source-row" key={source.id}>
+                      <div className="story-row-index" aria-hidden="true">{source.adapter_type.slice(0, 2).toUpperCase()}</div>
+                      <div className="story-row-main is-static">
+                        <strong>{source.display_name}</strong>
+                        <span>{source.source_key} · {source.adapter_type}{source.adapter_version ? ` ${source.adapter_version}` : ""}</span>
+                        <span>{source.last_received_at ? `Last received ${new Date(source.last_received_at).toLocaleString()}` : "No captures received yet"}</span>
+                      </div>
+                      <span className={source.is_enabled ? "completeness completeness-complete" : "completeness"}>{source.is_enabled ? "enabled" : "disabled"}</span>
+                    </article>
+                  ))}
+                </div>
+              )}
+              {sources.length >= SOURCE_PAGE_LIMIT && <p className="search-hint">Showing the first {SOURCE_PAGE_LIMIT} registered sources.</p>}
+            </section>
+          )}
 
-        {activeModule === "Capture Monitor" && <EmptyState title="No capture activity" description="The monitor will show ingestion events, source checkpoints, failures, and evidence-backed completeness when authorized adapters are implemented." />}
-        {activeModule === "Integrity" && <EmptyState title="No integrity reports yet" description="Integrity reports will be generated after messages are ingested and their stored SHA-256 hashes are verified." />}
-        {activeModule === "Sources" && <EmptyState title="No authorized sources" description="Source adapters will be listed here after their authentication and ingestion contracts are implemented." />}
+          {activeModule === "Local Import" && <section className="story-card story-import"><ChatGPTExportImportReview session={session} /></section>}
 
-        {activeModule === "Local Import" && <ChatGPTExportImportReview session={session} />}
+          {activeModule === "Settings" && (
+            <section className="story-card story-settings">
+              <div className="story-section-heading"><div><p className="eyebrow">PREFERENCES & RUNTIME</p><h2>Environment status</h2></div></div>
+              <div className="progress-list">
+                <div><span>Dashboard session</span><b>Authenticated</b></div>
+                <div><span>Backend health endpoint</span><b>{health ? "Responding" : healthError ? "Unavailable" : "Checking"}</b></div>
+                <div><span>Supabase environment variables</span><b>{health?.supabaseConfigured ? "Present" : health ? "Missing" : "Unknown"}</b></div>
+                <div><span>Cursor signing secret</span><b>{health?.cursorSigningConfigured ? "Present" : health ? "Missing" : "Unknown"}</b></div>
+                <div><span>Database connection</span><b>{health?.dataConnected ? "Connected" : "Not connected"}</b></div>
+              </div>
+              <p className="settings-note">The backend uses the signed-in user's access token and the database's RLS policies. The service-role key is not used by the browser.</p>
+            </section>
+          )}
 
-        {activeModule === "Settings" && (
-          <section className="section-block">
-            <div className="section-heading"><div><p className="eyebrow">RUNTIME</p><h2>Environment status</h2></div></div>
-            <div className="progress-list">
-              <div><span>Dashboard session</span><b>Authenticated</b></div>
-              <div><span>Backend health endpoint</span><b>{health ? "Responding" : healthError ? "Unavailable" : "Checking"}</b></div>
-              <div><span>Supabase environment variables</span><b>{health?.supabaseConfigured ? "Present" : health ? "Missing" : "Unknown"}</b></div>
-              <div><span>Cursor signing secret</span><b>{health?.cursorSigningConfigured ? "Present" : health ? "Missing" : "Unknown"}</b></div>
-              <div><span>Database connection</span><b>{health?.dataConnected ? "Connected" : "Not connected"}</b></div>
-            </div>
-            <p className="settings-note">The backend uses the signed-in user's access token and the database's RLS policies. The service-role key is not used by the browser.</p>
-          </section>
-        )}
-
-        <footer className="page-foot"><span>CONVEX MEMORY</span><span>BACKEND: {health ? "RESPONDING" : healthError ? "UNAVAILABLE" : "CHECKING"}</span></footer>
+          <footer className="story-footer"><span>CONVEX MEMORY</span><span>BACKEND · {health ? "RESPONDING" : healthError ? "UNAVAILABLE" : "CHECKING"}</span></footer>
+        </div>
       </main>
     </div>
   );
