@@ -217,7 +217,7 @@ grant update (title, last_message_at, completeness, completeness_evidence, metad
   on public.conversations to service_role;
 
 grant select, insert on public.capture_sources to service_role;
-grant update (adapter_version, is_enabled, cursor, last_received_at, metadata, updated_at)
+grant update (display_name, adapter_version, is_enabled, cursor, last_received_at, metadata, updated_at)
   on public.capture_sources to service_role;
 
 grant select, insert on public.messages to service_role;
