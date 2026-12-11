@@ -57,7 +57,7 @@ The sender is scoped to the currently authenticated archive session. It does not
 Manual browser acceptance with synthetic data remains required. CI should verify type-check/build and the existing synthetic adapter/HTTP suites before marking this increment verified.
 ## Sequential batch sender automated tests
 
-The orchestration is extracted into `packages/core/src/capture/sequential-batch-sender.ts`, which keeps ordering and retry decisions independently testable without React, browser APIs, network access, or a database. `tests/capture/sequential-batch-sender.test.mjs` uses synthetic request objects and an injected fake transport.
+The orchestration is extracted into `packages/core/src/capture/sequential-batch-sender.ts`, which keeps ordering and retry decisions independently testable without React, browser APIs, network access, or a database. The suite passed in GitHub Actions CI run `48704167754`, including TypeScript checks, adapter and HTTP suites, and the dashboard production build. `tests/capture/sequential-batch-sender.test.mjs` uses synthetic request objects and an injected fake transport.
 
 Automated cases:
 - Confirms strict request order and maximum concurrent sends of one.
