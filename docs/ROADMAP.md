@@ -125,5 +125,18 @@ Coverage includes authenticated two-user owner isolation, Source Registry creati
 - [x] Build deterministic snapshot event IDs and batches capped at 100 messages without network side effects.
 - [x] Add synthetic fixture tests and include adapter tests in CI.
 - [ ] Verify adapter tests and TypeScript checks in GitHub Actions.
-- [ ] Add an explicit user-confirmed local import UI and sequential sender after preview review.
+- [x] Add local-only ChatGPT export review UI with file selection, preview, diagnostics, and a non-transmitting review confirmation (CI type-check/build passed; manual browser acceptance pending).\n- [ ] Add a separate explicit ingestion-confirmation UI and sequential sender after preview review.
 - [ ] Evaluate ZIP extraction separately; no personal export has been connected or used.
+
+
+## Phase 2 — Local import review UI
+
+- [x] Add Local Import dashboard module for the ChatGPT export adapter.
+- [x] Read selected extracted JSON files with the browser File API only.
+- [x] Enforce 50 MiB per-file and 200 MiB per-review selection limits.
+- [x] Show file summary, conversation/message counts, skipped content, conversation preview, and parser diagnostics.
+- [x] Keep completeness visibly marked as unknown and explain parser/export limitations.
+- [x] Add acknowledgement and review confirmation that does not trigger ingestion or any API call.
+- [x] Validate TypeScript, adapter tests, HTTP tests, and dashboard production build in CI run 48700273500.
+- [ ] Perform manual browser acceptance testing with synthetic JSON only.
+- [ ] Implement a separate, explicit ingestion confirmation and sequential batch sender.
