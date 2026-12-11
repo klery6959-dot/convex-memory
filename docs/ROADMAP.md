@@ -18,8 +18,8 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - [ ] Finalize schema after local PostgreSQL review.
 - [ ] Generate and validate versioned local migration with pinned Supabase CLI.
 - [ ] Add RLS policies and authorization tests.
-- [ ] Implement immutable message storage and hash generation.
-- [ ] Implement atomic/idempotent batch ingestion.
+- [ ] Verify immutable message storage and hash generation against PostgreSQL.
+- [ ] Verify atomic/idempotent batch ingestion and rollback.
 - [ ] Test backup and restore.
 
 ## Phase 2 — Backend and capture
@@ -30,12 +30,15 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - Full-text search over the derived message search index.
 - Read-only transcript retrieval with sequence-based pagination.
 - Single-message detail retrieval including SHA-256 and source metadata.
+- Authenticated capture ingestion endpoint and backend SHA-256 calculation.
+- PostgreSQL RPC draft for atomic batch ingestion, event idempotency, and source-message deduplication.
 - Backend configuration/health endpoint.
 
 **Remaining:**
-- [ ] Implement authenticated ingestion endpoint.
+- [ ] Register/manage authorized capture sources.
 - [ ] Implement one authorized source adapter or export importer.
-- [ ] Implement capture status and completeness evidence.
+- [ ] Implement edit/delete/checkpoint/snapshot event ingestion.
+- [ ] Implement capture status and evidence-backed completeness.
 - [ ] Implement integrity verification.
 - [x] Implement message detail/transcript retrieval (code committed; runtime verification pending).
 
