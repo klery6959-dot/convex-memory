@@ -74,7 +74,7 @@ test.before(async () => {
     adapter_type: "manual",
     display_name: "Local integration source"
   }), {});
-  assert.equal(result.status, 201, await result.text());
+  assert.equal(result.status, 201, await result.clone().text());
   sourceId = (await result.json()).data.id;
   assert.ok(sourceId);
 });
