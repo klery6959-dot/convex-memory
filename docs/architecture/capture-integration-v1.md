@@ -1,6 +1,6 @@
 # Capture Integration Specification v1
 
-**Status:** Authenticated ingestion endpoint and atomic database function are committed; runtime verification is pending. No source adapters are connected.
+**Status:** Authenticated Source Registry and ingestion endpoint/database function are committed; runtime verification is pending. No source adapters are connected.
 
 ## Authorized source types
 
@@ -20,6 +20,10 @@ A source must actually provide the event or data. Do not assume that an applicat
 5. Supply evidence supporting completeness claims.
 6. Handle retries idempotently.
 7. Provide stable external event IDs and, when available, stable source message IDs.
+
+## Source Registry
+
+The authenticated registry provides source listing, registration, detail retrieval, and updates. It derives ownership from the validated Supabase user identity, uses owner-scoped RLS for reads, and filters all privileged writes by that same server-derived owner ID. Source identity fields are immutable through the API; a source is disabled rather than deleted. Registry metadata must not contain credentials.
 
 ## Implemented ingestion path
 
