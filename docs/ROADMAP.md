@@ -13,6 +13,7 @@ This roadmap tracks intended work. Checkboxes are not marked complete until veri
 ## Phase 1 — Database foundation
 
 - [x] Draft six-table schema, constraints, indexes, and owner-scoped RLS design in repository.
+- [x] Add static migration contract-check script and npm command.
 - [x] Add migration SQL draft to repository (not yet generated/validated with Supabase CLI).
 - [ ] Finalize schema after local PostgreSQL review.
 - [ ] Generate and validate versioned local migration with pinned Supabase CLI.
