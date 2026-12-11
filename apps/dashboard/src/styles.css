@@ -405,7 +405,11 @@ body { background: var(--story-bg); color: var(--story-text); }
   .story-row-index { width: 30px; height: 30px; flex-basis: 30px; }
   .story-row-main strong { font-size: 11px; }
   .story-row-main span { font-size: 9px; }
-  .story-conversation-row .completeness { display: none; }
+  .story-conversation-row { flex-wrap: wrap; }
+  .story-conversation-row .story-row-main { flex-basis: calc(100% - 90px); }
+  .story-conversation-row .completeness { order: 3; margin-left: 39px; }
+  .story-conversation-row .story-open-button { order: 2; }
+  .story-source-row .completeness { margin-left: 39px; }
   .story-reader { padding: 15px; }
   .story-transcript-layout { grid-template-columns: 1fr; }
   .story-detail-panel { position: static; }
@@ -416,3 +420,41 @@ body { background: var(--story-bg); color: var(--story-text); }
 @media (prefers-reduced-motion: reduce) {
   .story-tab { transition: none; }
 }
+
+/* Story layer: legacy component tokens re-mapped for light and dark schemes */
+.story-shell, .auth-screen { --line: var(--story-line); --muted: var(--story-muted); --story-success: #4c7040; --story-warning: #8a6a2c; --story-danger: #b64e48; }
+@media (prefers-color-scheme: dark) {
+  .story-shell, .auth-screen { --story-success: #9fc78a; --story-warning: #d9b773; --story-danger: #e9928b; }
+}
+.story-shell .eyebrow, .auth-card .eyebrow { color: var(--story-muted); }
+.story-shell .pill { color: var(--story-muted); border-color: var(--story-line); background: var(--story-chip); }
+.story-shell .section-heading h2, .story-shell .import-review h2 { color: var(--story-text); }
+.story-shell .small-action, .story-shell .import-file-button, .story-shell .import-confirm-button { min-height: 36px; border: 1px solid var(--story-line); border-radius: 999px; color: var(--story-text); background: var(--story-card); font-weight: 650; }
+.story-shell .small-action:hover:not(:disabled), .story-shell .import-file-button:hover { border-color: color-mix(in srgb, var(--story-text) 35%, var(--story-line)); color: var(--story-text); background: var(--story-chip); }
+.story-shell .import-confirm-button { border-color: var(--story-text); color: var(--story-frame); background: var(--story-text); }
+.story-shell .import-confirm-button:hover:not(:disabled) { border-color: var(--story-text); color: var(--story-frame); background: color-mix(in srgb, var(--story-text) 85%, transparent); }
+.story-shell .import-file-button:focus-within, .story-shell button:focus-visible, .story-shell select:focus-visible, .story-shell input:focus-visible { outline: 2px solid var(--story-text); outline-offset: 2px; }
+.story-shell .search-input:focus { border-color: var(--story-text); box-shadow: none; }
+.story-shell .import-privacy-note { border-color: var(--story-line); background: var(--story-frame); }
+.story-shell .import-privacy-note strong, .story-shell .import-limitations strong, .story-shell .ingestion-source-row strong, .story-shell .ingestion-final-confirm > strong, .story-shell .ingestion-batch-heading strong, .story-shell .import-conversation strong, .story-shell .import-metrics article strong { color: var(--story-text); }
+.story-shell .import-privacy-note p, .story-shell .import-picker-copy small, .story-shell .import-label, .story-shell .import-file-summary ul, .story-shell .import-metrics article span, .story-shell .import-subheading > span, .story-shell .import-conversation small, .story-shell .import-diagnostic p, .story-shell .import-diagnostic small, .story-shell .import-limitations ul, .story-shell .import-acknowledgement, .story-shell .ingestion-source-row p, .story-shell .ingestion-final-confirm p, .story-shell .ingestion-source-select, .story-shell .ingestion-batch p, .story-shell .ingestion-batch small, .story-shell .detail-placeholder { color: var(--story-muted); }
+.story-shell .import-step, .story-shell .import-conversation > span, .story-shell .import-no-diagnostics { color: var(--story-muted); }
+.story-shell .import-picker { border-color: var(--story-line); background: var(--story-frame); }
+.story-shell .import-limitations, .story-shell .ingestion-final-confirm { border-color: color-mix(in srgb, var(--story-warning) 30%, transparent); background: color-mix(in srgb, var(--story-warning) 6%, transparent); }
+.story-shell .diagnostic-code { color: var(--story-warning); }
+.story-shell .import-acknowledgement input { accent-color: var(--story-text); }
+.story-shell .import-confirmed-message { border-color: color-mix(in srgb, var(--story-success) 30%, transparent); color: var(--story-success); background: color-mix(in srgb, var(--story-success) 7%, transparent); }
+.story-shell .ingestion-source-row { border-color: var(--story-line); background: var(--story-frame); border-radius: 14px; }
+.story-shell .ingestion-source-select select { border-color: var(--story-line); border-radius: 12px; color: var(--story-text); background: var(--story-card); }
+.story-shell .batch-status { border-color: var(--story-line); color: var(--story-muted); }
+.story-shell .batch-status-sending { color: var(--story-warning); border-color: color-mix(in srgb, var(--story-warning) 35%, transparent); }
+.story-shell .batch-status-succeeded { color: var(--story-success); border-color: color-mix(in srgb, var(--story-success) 35%, transparent); }
+.story-shell .batch-status-failed, .story-shell .batch-status-unknown { color: var(--story-danger); border-color: color-mix(in srgb, var(--story-danger) 35%, transparent); }
+.story-shell .inline-error { color: var(--story-danger); }
+.story-shell .empty-symbol { color: var(--story-muted); }
+.story-shell .completeness-complete { color: var(--story-success); }
+.story-shell .completeness-partial { color: var(--story-warning); }
+.story-metric strong.is-unavailable { font-size: 17px; letter-spacing: -.01em; color: var(--story-muted); }
+.story-row-main.is-static { cursor: default; }
+.story-row-main:focus-visible, .story-open-button:focus-visible, .story-tab:focus-visible { outline: 2px solid var(--story-text); outline-offset: 2px; }
+.auth-message { color: var(--story-muted); }

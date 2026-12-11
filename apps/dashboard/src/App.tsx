@@ -41,6 +41,18 @@ type TranscriptMessage = SearchMessage & {
 type MessageDetail = TranscriptMessage & {
   captured_at: string;
 };
+type CaptureSource = {
+  id: string;
+  source_key: string;
+  adapter_type: string;
+  adapter_version: string | null;
+  display_name: string;
+  is_enabled: boolean;
+  last_received_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+const SOURCE_PAGE_LIMIT = 100;
 
 function EmptyState({ title, description }: { title: string; description: string }) {
   return <section className="empty-state"><div className="empty-symbol">—</div><h3>{title}</h3><p>{description}</p></section>;
@@ -72,6 +84,10 @@ export default function App() {
   const [selectedMessage, setSelectedMessage] = useState<MessageDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
+  const [sources, setSources] = useState<CaptureSource[]>([]);
+  const [sourcesLoaded, setSourcesLoaded] = useState(false);
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [sourcesError, setSourcesError] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -117,7 +133,10 @@ export default function App() {
     if (!supabase) return;
     await supabase.auth.signOut();
     setConversations([]);
+    setConversationCursor(null);
     setSearchResults([]);
+    setSources([]);
+    setSourcesLoaded(false);
     setActiveModule("Overview");
   }
 
@@ -147,6 +166,32 @@ export default function App() {
       setConversations([]);
       setConversationCursor(null);
       void loadConversations(null);
+    }
+  }, [activeModule, session?.access_token]);
+
+  async function loadSources() {
+    if (!session) return;
+    setSourcesLoading(true);
+    setSourcesError("");
+    try {
+      const response = await fetch(`/api/capture/sources?limit=${SOURCE_PAGE_LIMIT}`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+        cache: "no-store"
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error || "Unable to load the source registry.");
+      setSources(Array.isArray(body?.data) ? body.data as CaptureSource[] : []);
+      setSourcesLoaded(true);
+    } catch (error) {
+      setSourcesError(error instanceof Error ? error.message : "Unable to load the source registry.");
+    } finally {
+      setSourcesLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if ((activeModule === "Overview" || activeModule === "Sources") && session) {
+      void loadSources();
     }
   }, [activeModule, session?.access_token]);
 
@@ -242,6 +287,16 @@ export default function App() {
     "Local Import": "Review an explicitly selected ChatGPT export locally before any ingestion is authorized.",
     Settings: "Review application configuration and environment readiness."
   };
+  const enabledSourceCount = sources.filter((source) => source.is_enabled).length;
+  const sourceCountLabel = sources.length >= SOURCE_PAGE_LIMIT ? `${sources.length}+` : String(sources.length);
+  const sourceMetric = sourcesError
+    ? { value: "Unavailable", note: "The source registry could not be loaded." }
+    : !sourcesLoaded
+      ? { value: "—", note: sourcesLoading ? "Loading source registry…" : "Not loaded yet" }
+      : { value: sourceCountLabel, note: sources.length === 0 ? "No sources registered for this account" : `${enabledSourceCount} enabled · from the source registry` };
+  const conversationMetric = conversations.length > 0
+    ? { value: conversationCursor ? `${conversations.length}+` : String(conversations.length), note: conversationCursor ? "Loaded so far · more pages available" : "All conversation records loaded" }
+    : { value: "—", note: "Not loaded · open Conversations to load records" };
   const backendLabel = health ? "Backend responding" : healthError ? "Backend unavailable" : "Checking backend";
 
   if (!authReady) {
@@ -333,13 +388,13 @@ export default function App() {
               </div>
               <section className="story-metrics" aria-label="Archive status">
                 <article className="story-metric">
-                  <span>Capture sources</span><strong>0</strong><small>No authorized adapters connected</small>
+                  <span>Registered sources</span><strong className={sourceMetric.value === "Unavailable" ? "is-unavailable" : undefined}>{sourceMetric.value}</strong><small>{sourceMetric.note}</small>
                 </article>
                 <article className="story-metric">
-                  <span>Archived conversations</span><strong>—</strong><small>Open Conversations to load records</small>
+                  <span>Archived conversations</span><strong>{conversationMetric.value}</strong><small>{conversationMetric.note}</small>
                 </article>
                 <article className="story-metric">
-                  <span>Integrity checks</span><strong>—</strong><small>Available after ingestion</small>
+                  <span>Integrity reports</span><strong className="is-unavailable">Unavailable</strong><small>No integrity report API yet · per-message SHA-256 is shown in the inspector</small>
                 </article>
               </section>
 
@@ -352,8 +407,10 @@ export default function App() {
                   <div><span>Supabase email authentication</span><b>Implemented</b></div>
                   <div><span>Owner-scoped conversation API</span><b>Implemented</b></div>
                   <div><span>Full-text message search API</span><b>Implemented</b></div>
-                  <div><span>Read-only transcript viewer</span><b>Implemented</b></div>
-                  <div><span>Capture ingestion</span><b>Not connected</b></div>
+                  <div><span>Read-only transcript and message inspector</span><b>Implemented</b></div>
+                  <div><span>Capture source registry</span><b>Implemented</b></div>
+                  <div><span>Local export review and explicit ingestion</span><b>Implemented</b></div>
+                  <div><span>Integrity reports</span><b>Not available yet</b></div>
                 </div>
               </section>
             </>
@@ -464,7 +521,34 @@ export default function App() {
 
           {activeModule === "Capture Monitor" && <section className="story-card"><EmptyState title="No capture activity" description="The monitor will show ingestion events, source checkpoints, failures, and evidence-backed completeness when authorized adapters are implemented." /></section>}
           {activeModule === "Integrity" && <section className="story-card"><EmptyState title="No integrity reports yet" description="Integrity reports will be generated after messages are ingested and their stored SHA-256 hashes are verified." /></section>}
-          {activeModule === "Sources" && <section className="story-card"><EmptyState title="No authorized sources" description="Source adapters will be listed here after their authentication and ingestion contracts are implemented." /></section>}
+          {activeModule === "Sources" && (
+            <section className="story-card story-library">
+              <div className="story-section-heading">
+                <div><p className="eyebrow">SOURCE REGISTRY</p><h2>Registered sources</h2><p className="story-muted-copy">Read-only view of the capture sources registered to this account.</p></div>
+                <button className="story-secondary-button" type="button" onClick={() => void loadSources()} disabled={sourcesLoading}>{sourcesLoading ? "Loading…" : "↻ Refresh"}</button>
+              </div>
+              {sourcesError && <p className="inline-error" role="alert">{sourcesError}</p>}
+              {sourcesLoading && !sourcesLoaded && <p className="story-loading">Loading source registry…</p>}
+              {sourcesLoaded && sources.length === 0 && !sourcesError ? (
+                <EmptyState title="No registered sources" description="No capture sources are registered for this account. Local Import does not register sources automatically." />
+              ) : (
+                <div className="story-conversation-list">
+                  {sources.map((source) => (
+                    <article className="story-conversation-row story-source-row" key={source.id}>
+                      <div className="story-row-index" aria-hidden="true">{source.adapter_type.slice(0, 2).toUpperCase()}</div>
+                      <div className="story-row-main is-static">
+                        <strong>{source.display_name}</strong>
+                        <span>{source.source_key} · {source.adapter_type}{source.adapter_version ? ` ${source.adapter_version}` : ""}</span>
+                        <span>{source.last_received_at ? `Last received ${new Date(source.last_received_at).toLocaleString()}` : "No captures received yet"}</span>
+                      </div>
+                      <span className={source.is_enabled ? "completeness completeness-complete" : "completeness"}>{source.is_enabled ? "enabled" : "disabled"}</span>
+                    </article>
+                  ))}
+                </div>
+              )}
+              {sources.length >= SOURCE_PAGE_LIMIT && <p className="search-hint">Showing the first {SOURCE_PAGE_LIMIT} registered sources.</p>}
+            </section>
+          )}
 
           {activeModule === "Local Import" && <section className="story-card story-import"><ChatGPTExportImportReview session={session} /></section>}
 
@@ -487,5 +571,4 @@ export default function App() {
       </main>
     </div>
   );
-}
 }
