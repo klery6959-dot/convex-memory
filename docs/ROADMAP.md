@@ -14,18 +14,18 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 
 - [x] Draft six-table schema, constraints, indexes, and owner-scoped RLS design in repository.
 - [x] Add static migration contract-check script and npm command.
-- [x] Add migration SQL draft to repository (not yet generated/validated with Supabase CLI).
-- [ ] Finalize schema after local PostgreSQL review.
-- [x] Add isolated local Supabase CLI configuration and pgTAP verification suite (execution blocked by unavailable local container runtime).
-- [ ] Generate and validate versioned local migration with pinned Supabase CLI.
-- [ ] Add RLS policies and authorization tests.
-- [ ] Verify immutable message storage and hash generation against PostgreSQL.
-- [ ] Verify atomic/idempotent batch ingestion and rollback.
+- [x] Add versioned migration SQL and apply it successfully to disposable local PostgreSQL 17 through Supabase CLI v3.6.0.
+- [x] Finalize schema after local PostgreSQL review.
+- [x] Add isolated local Supabase CLI configuration and execute pgTAP verification on GitHub Actions local stack (14/14 passed).
+- [x] Generate and validate versioned local migrations with pinned Supabase CLI.
+- [x] Add RLS policies and verify owner isolation/least-privilege access with pgTAP and live PostgREST integration.
+- [x] Verify immutable message storage and SHA-256 generation against PostgreSQL.
+- [x] Verify atomic/idempotent batch ingestion and rollback against PostgreSQL RPC.
 - [ ] Test backup and restore.
 
 ## Phase 2 — Backend and capture
 
-**In progress (committed, runtime verification pending):**
+**Verified locally with real Supabase Auth, PostgREST, and PostgreSQL RPC (run 48690107369):**
 - Authenticated Supabase user validation for API requests.
 - Owner-scoped conversation listing with signed, snapshot-bounded pagination.
 - Full-text search over the derived message search index.
@@ -82,7 +82,7 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - [x] Cover HTTP status mapping for new ingestion, duplicate events, and idempotency conflicts.
 - [x] Add the HTTP handler suite to CI.
 - [x] Execute the suite successfully in GitHub Actions: 9 tests passed, 0 failed (run 104; commit `2919c086387f1eb76a87a485c784668c2c701f3861a4fc8fd4199aadccb20250`).
-- [ ] Follow with live local Supabase/PostgreSQL HTTP integration after the local runtime is available.
+- [x] Follow with live local Supabase/PostgreSQL HTTP integration: 5 tests passed, 0 failed (run 48690107369).
 
 
 ### CI verification result — 2026-12-11
@@ -98,7 +98,19 @@ GitHub Actions run 104 completed successfully. The run passed core, dashboard, a
 - [x] Correct partial-index conflict inference in conversation upsert.
 - [x] Revoke inherited/default table privileges before granting explicit least-privilege access.
 - [x] Upgrade vulnerable Netlify Functions dependency to 7.0.0 and add pinned Node 22 type definitions.
-- [x] npm audit reports 0 vulnerabilities (0 critical/high/moderate/low).
+- [x] npm audit reports 0 vulnerabilities (0 critical/high/moderate/low) in run 48690107369.
 - [x] Add real Auth/PostgREST/RPC integration tests for owner isolation, exact content and SHA-256, idempotency, conflict handling, atomic rollback, and disabled sources.
 - [x] Correct Supabase CLI v3 environment export syntax and validate config before stack startup.
-- [ ] Complete the latest local stack + real HTTP integration workflow; do not mark the HTTP integration suite complete until CI confirms all tests pass.
+- [x] Complete local stack + real HTTP integration workflow: pgTAP 14/14 and HTTP integration 5/5 passed, 0 failures (run 48690107369).
+
+
+### Verified local integration — 2026-12-11
+
+Workflow [48690107369](https://github.com/klery6959-dot/convex-memory/actions/runs/48690107369) completed successfully:
+- Supabase local stack started, migrations applied, and stack stopped.
+- pgTAP: 14 passed, 0 failed.
+- Real HTTP integration against local Auth, PostgREST, and PostgreSQL RPC: 5 passed, 0 failed.
+- npm audit: 0 vulnerabilities across all severities.
+- Standard CI run 48690107351 also completed successfully.
+
+Coverage includes authenticated two-user owner isolation, Source Registry creation/read/update, exact Unicode/whitespace preservation, SHA-256 verification, event idempotency, changed-payload conflict, atomic rollback, and disabled-source rejection. Hosted Supabase and deployments were not touched.
