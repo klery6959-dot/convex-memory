@@ -16,7 +16,7 @@ jobs:
       - name: Download source snapshot
         run: |
           curl --fail --silent --show-error --location \
-            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/\${GITHUB_SHA} \
+            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/${GITHUB_SHA} \
             | tar -xz --strip-components=1
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -54,7 +54,7 @@ jobs:
       - name: Download source snapshot
         run: |
           curl --fail --silent --show-error --location \
-            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/\${GITHUB_SHA} \
+            https://codeload.github.com/klery6959-dot/convex-memory/tar.gz/${GITHUB_SHA} \
             | tar -xz --strip-components=1
       - name: Setup Node.js
         uses: actions/setup-node@v4
