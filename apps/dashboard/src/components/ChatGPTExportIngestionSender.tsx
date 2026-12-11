@@ -3,10 +3,8 @@ import type { Session } from "@supabase/supabase-js";
 import {
   buildChatGPTIngestionRequests
 } from "@convex-memory/core/adapters/chatgpt-export";
-import type {
-  CaptureIngestRequest,
-  ChatGPTExportPreview
-} from "@convex-memory/core/adapters/chatgpt-export";
+import type { CaptureIngestRequest, ChatGPTExportPreview } from "@convex-memory/core/adapters/chatgpt-export";
+import { sendCaptureBatchesSequentially, type BatchSendState } from "@convex-memory/core/capture/sequential-batch-sender";
 
 type CaptureSource = {
   id: string;
@@ -14,15 +12,6 @@ type CaptureSource = {
   source_key: string;
   adapter_type: string;
   is_enabled: boolean;
-};
-
-type BatchStatus = "pending" | "sending" | "succeeded" | "failed" | "unknown";
-type BatchState = {
-  status: BatchStatus;
-  detail: string;
-  httpStatus?: number;
-  insertedMessages?: number;
-  duplicateMessages?: number;
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -43,7 +32,7 @@ export default function ChatGPTExportIngestionSender({
   const [preparing, setPreparing] = useState(false);
   const [prepareError, setPrepareError] = useState("");
   const [finalAcknowledged, setFinalAcknowledged] = useState(false);
-  const [batchStates, setBatchStates] = useState<BatchState[]>([]);
+  const [batchStates, setBatchStates] = useState<BatchSendState[]>([]);
   const [sending, setSending] = useState(false);
 
   const selectedSource = sources.find((source) => source.id === sourceId);
@@ -98,7 +87,7 @@ export default function ChatGPTExportIngestionSender({
       const built = await buildChatGPTIngestionRequests(sourceId, preview);
       if (built.length === 0) throw new Error("Tiada batch mesej untuk dihantar.");
       setRequests(built);
-      setBatchStates(built.map(() => ({ status: "pending", detail: "Menunggu pengesahan akhir." })));
+      setBatchStates(built.map(() => ({ status: "pending" as const, detail: "Menunggu pengesahan akhir." })));
     } catch (cause) {
       setPrepareError(cause instanceof Error ? cause.message : "Unable to prepare ingestion batches.");
     } finally {
@@ -107,58 +96,32 @@ export default function ChatGPTExportIngestionSender({
   }
 
   async function sendSequentially(startIndex = 0) {
-    if (!validSource || requests.length === 0 || sending) return;
+    if (!validSource || requests.length === 0 || sending || !finalAcknowledged) return;
     setSending(true);
-    for (let index = startIndex; index < requests.length; index += 1) {
-      const current = batchStates[index];
-      if (current?.status === "succeeded") continue;
-      if (current && current.status !== "pending" && current.status !== "failed" && current.status !== "unknown") continue;
-
-      setBatchStates((items) => items.map((item, i) =>
-        i === index ? { status: "sending", detail: "Menghantar batch ini sahaja." } : item
-      ));
-      try {
-        const response = await fetch("/api/capture/ingest", {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${session.access_token}`,
-            "content-type": "application/json"
-          },
-          body: JSON.stringify(requests[index])
-        });
-        const body = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message = typeof body?.error === "string" ? body.error : "API menolak batch ini.";
-          setBatchStates((items) => items.map((item, i) =>
-            i === index ? {
-              status: "failed",
-              detail: message,
-              httpStatus: response.status
-            } : item
-          ));
-          break;
-        }
-        const result = body?.data ?? {};
-        setBatchStates((items) => items.map((item, i) =>
-          i === index ? {
-            status: "succeeded",
-            detail: result.status === "duplicate" ? "Event idempotent telah pun diterima sebelum ini." : "Batch diterima.",
-            httpStatus: response.status,
-            insertedMessages: Number.isFinite(result.inserted_messages) ? result.inserted_messages : undefined,
-            duplicateMessages: Number.isFinite(result.duplicate_messages) ? result.duplicate_messages : undefined
-          } : item
-        ));
-      } catch {
-        setBatchStates((items) => items.map((item, i) =>
-          i === index ? {
-            status: "unknown",
-            detail: "Tiada respons diterima. Keputusan mungkin belum diketahui; retry menggunakan event ID dan payload yang sama adalah idempotent."
-          } : item
-        ));
-        break;
-      }
+    try {
+      await sendCaptureBatchesSequentially(
+        requests,
+        batchStates,
+        async (request) => {
+          const response = await fetch("/api/capture/ingest", {
+            method: "POST",
+            headers: {
+              authorization: "Bearer " + session.access_token,
+              "content-type": "application/json"
+            },
+            body: JSON.stringify(request)
+          });
+          const body = await response.json().catch(() => null);
+          return { ok: response.ok, status: response.status, body };
+        },
+        (index, state) => {
+          setBatchStates((items) => items.map((item, i) => i === index ? state : item));
+        },
+        startIndex
+      );
+    } finally {
+      setSending(false);
     }
-    setSending(false);
   }
 
   const totalBatchMessages = requests.reduce((sum, request) => sum + request.messages.length, 0);
