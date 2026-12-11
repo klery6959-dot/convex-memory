@@ -95,3 +95,51 @@ test("rejects untrusted browser origins before authentication or data access", a
   assert.equal(response.status, 403);
   assert.equal(fetchCalls, 0);
 });
+
+test("serves only read-only tools and scopes archive queries to the validated user", async () => {
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_PUBLISHABLE_KEY = "public-test-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "must-not-be-used";
+  const requests = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    requests.push({ url, headers: init?.headers });
+    if (url.endsWith("/auth/v1/user")) {
+      return Response.json({ id: "user-a", email: "a@example.test" });
+    }
+    if (url.includes("/rest/v1/conversations?")) {
+      return Response.json([{ id: "conversation-a", title: "A private conversation" }]);
+    }
+    throw new Error("Unexpected outbound request");
+  };
+
+  const response = await handler(new Request("https://archive.example/mcp", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer valid-user-token",
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-11-25"
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "list_conversations", arguments: { limit: 2 } }
+    })
+  }), {});
+
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.result.isError, undefined);
+  const toolOutput = JSON.parse(payload.result.content[0].text);
+  assert.equal(toolOutput.data[0].id, "conversation-a");
+
+  const archiveRequest = requests.find((entry) => entry.url.includes("/rest/v1/conversations?"));
+  assert.ok(archiveRequest, "the authenticated tool should query the conversation table");
+  const query = new URL(archiveRequest.url).searchParams;
+  assert.equal(query.get("owner_id"), "eq.user-a");
+  assert.match(archiveRequest.headers.authorization, /^Bearer valid-user-token$/);
+  assert.equal(archiveRequest.headers.apikey, "public-test-key");
+  assert.equal(archiveRequest.headers.authorization.includes("must-not-be-used"), false);
+});
