@@ -10,8 +10,12 @@ The authenticated Netlify Functions currently include:
 - `GET /api/conversations/:id/messages` — returns a conversation's original messages in ascending sequence, with bounded pagination (100 messages per page).
 - `GET /api/messages/:id` — retrieves one original message with its SHA-256 digest and source metadata.
 - `POST /api/capture/ingest` — accepts one authorized source event containing 1–100 messages and submits it to the atomic database ingestion function.
+- `GET /api/capture/sources` — lists the signed-in user's registered capture sources, optionally filtered by enabled status.
+- `POST /api/capture/sources` — registers a source for the signed-in user.
+- `GET /api/capture/sources/:id` — retrieves one source through the user's RLS context.
+- `PATCH /api/capture/sources/:id` — updates the source display name, adapter version, enabled state, or metadata, scoped to the signed-in owner.
 
-The ingestion endpoint and SQL function are committed but have not been runtime-verified against PostgreSQL. No source adapter is connected.
+The ingestion endpoint and SQL function, and the Source Registry endpoints, are committed but have not been runtime-verified against PostgreSQL. No source adapter is connected.
 
 ## Authentication and authorization
 
@@ -90,6 +94,24 @@ Successful new ingestion returns HTTP 201. An identical event retry returns HTTP
 - Completeness remains `unknown`; this endpoint does not claim a complete conversation.
 - No automatic ChatGPT history access or source adapter is implied.
 - The endpoint is code-complete only; runtime and PostgreSQL transaction behavior remain unverified until the local migration environment is available.
+
+
+## Capture Source Registry
+
+The registry exposes:
+
+- `GET /api/capture/sources?limit=50&enabled=true|false`
+- `POST /api/capture/sources`
+- `GET /api/capture/sources/:id`
+- `PATCH /api/capture/sources/:id`
+
+Create accepts only `source_key`, `adapter_type`, optional `adapter_version`, `display_name`, and optional object `metadata`. The backend derives `owner_id` from the validated Supabase session. Clients cannot submit an owner ID, source ID, cursor, last-received timestamp, or enablement state. A new source starts enabled with an empty cursor.
+
+List and detail reads use the user's access token and the owner-scoped `capture_sources` RLS policy. Create and update use the server-only service-role credential after user authentication; every write includes the authenticated owner ID as a server-derived filter/value. Updates are allow-listed to `display_name`, `adapter_version`, `is_enabled`, and `metadata`. Source identity (`source_key`, `adapter_type`) is immutable through this API. Disable a source by setting `is_enabled=false`; there is no delete endpoint.
+
+A duplicate `source_key` for the same owner returns HTTP 409. Requests are limited to 64 KB and list responses to 100 rows. Do not place API tokens, passwords, private keys, or other credentials in source metadata; a dedicated secret-management integration is not implemented.
+
+The repository migration grants the trusted service role column-scoped permission to update `display_name` and operational metadata. It does not grant authenticated clients write privileges. The migration remains repository-only and has not been applied.
 
 ## Pagination
 
