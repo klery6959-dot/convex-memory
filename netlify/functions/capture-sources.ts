@@ -26,6 +26,15 @@ function validMetadata(value: unknown): value is JsonObject {
   return value === undefined || isObject(value);
 }
 
+function containsCredentialField(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsCredentialField);
+  if (!isObject(value)) return false;
+  return Object.entries(value).some(([key, child]) =>
+    /(^|[_-])(password|secret|access[_-]?token|refresh[_-]?token|token|credential|private[_-]?key|api[_-]?key)([_-]|$)/i.test(key) ||
+    containsCredentialField(child)
+  );
+}
+
 async function readJson(request: Request): Promise<unknown | Response> {
   const raw = await request.text();
   if (new TextEncoder().encode(raw).byteLength > 64_000) {
@@ -127,6 +136,7 @@ export default async (request: Request, _context: Context) => {
     return jsonError("adapter_version must be a string of at most 64 characters.", 400);
   }
   if (!validMetadata(metadata)) return jsonError("metadata must be a JSON object.", 400);
+  if (containsCredentialField(metadata)) return jsonError("Do not store credentials or API secrets in source metadata.", 400);
 
   const payload = {
     owner_id: auth.context.user.id,
