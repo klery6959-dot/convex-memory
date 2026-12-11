@@ -36,3 +36,15 @@ The separate dependency-audit job runs npm audit, prints a compact vulnerability
 ## Boundaries
 
 This workflow verifies the real local Supabase/PostgreSQL stack in CI. It does not deploy Netlify functions or change any hosted Supabase project. Hosted migration and deployment remain separate actions requiring explicit approval.
+
+
+## Verified execution record — 2026-12-11
+
+- Repository migrations were applied successfully to an ephemeral local Supabase/PostgreSQL 17 stack in GitHub Actions.
+- The pgTAP suite completed successfully: 14 tests, 0 failures (workflow run 48687953995, commit 891b19ec191acf185ba398e6132044bdbbf6903442074015565ec4b2f8889d54).
+- The real HTTP integration suite is committed, and its workflow now exports local keys using the Supabase CLI v3 form: `supabase status -o env` with `api.url`, `auth.anon_key`, and `auth.service_role_key` overrides.
+- An earlier attempt used the removed `--env` flag and failed before HTTP tests; the command has been corrected.
+- The newest workflow run includes `supabase config validate`; the validation step passed. The full local stack and HTTP integration run is still in progress and must not be reported as passed until its job completes.
+- The npm audit after upgrading `@netlify/functions` to 7.0.0 and adding `@types/node` 22.20.7 reported 0 critical, 0 high, 0 moderate, and 0 low vulnerabilities.
+
+The successful pgTAP run proves the repository migrations, least-privilege grants, RLS checks, message immutability, event idempotency, hash validation, and transaction rollback tests execute on PostgreSQL. It does not yet prove the Netlify handler integration tests against local Auth/PostgREST until that final workflow step passes.
