@@ -151,3 +151,14 @@ Coverage includes authenticated two-user owner isolation, Source Registry creati
 - [x] Retry failed or unknown batches with the same deterministic external event ID and unchanged request payload.
 - [ ] Verify dashboard type-check/build and synthetic test suites in GitHub Actions.
 - [ ] Complete manual browser acceptance testing using synthetic JSON only.
+## Phase 2 — Sequential sender automated verification
+
+- [x] Extract sequential orchestration into a pure, injectable core module.
+- [x] Test strict ordering and single-request concurrency with a synthetic transport.
+- [x] Test stop-on-HTTP-failure behavior.
+- [x] Test retry with the identical request object and external event ID.
+- [x] Test duplicate response classification as success.
+- [x] Test unknown network outcomes, sequence stop, and same-event retry before continuing.
+- [x] Add the sender suite to the standard GitHub Actions validation workflow.
+- [ ] Confirm GitHub Actions type-check, dashboard build and sender test suite pass.
+- [ ] Complete manual browser acceptance testing using synthetic JSON only.
