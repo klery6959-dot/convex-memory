@@ -1,5 +1,5 @@
 import type { Config, Context } from "@netlify/functions";
-import { authenticateRequest, jsonError } from "./_shared/supabase";
+import { authenticateRequest, jsonError } from "./_shared/supabase.ts";
 
 type JsonObject = Record<string, unknown>;
 type AdapterType = "native_api" | "webhook" | "authorized_connector" | "export_import" | "manual";
