@@ -55,3 +55,15 @@ After the local review is explicitly confirmed, a separate ingestion panel becom
 The sender is scoped to the currently authenticated archive session. It does not authenticate to ChatGPT or connect a personal ChatGPT account. Actual transmission only occurs after the separate final confirmation. This implementation has not been exercised against a hosted database or deployed service.
 
 Manual browser acceptance with synthetic data remains required. CI should verify type-check/build and the existing synthetic adapter/HTTP suites before marking this increment verified.
+## Sequential batch sender automated tests
+
+The orchestration is extracted into `packages/core/src/capture/sequential-batch-sender.ts`, which keeps ordering and retry decisions independently testable without React, browser APIs, network access, or a database. `tests/capture/sequential-batch-sender.test.mjs` uses synthetic request objects and an injected fake transport.
+
+Automated cases:
+- Confirms strict request order and maximum concurrent sends of one.
+- Confirms an HTTP failure stops the sequence and leaves later batches pending.
+- Confirms retry receives the identical request object and stable external event ID.
+- Confirms a duplicate/idempotent API response is classified as success and reports duplicate counts.
+- Confirms a thrown network error becomes `unknown`, stops later sends, and can be retried with the same event ID before continuing.
+
+Run locally with `npm run test:sender`. The CI validation workflow runs this suite independently of the ephemeral local Supabase integration workflow. The tests do not call any API endpoint or require Supabase credentials.
