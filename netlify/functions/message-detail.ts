@@ -19,7 +19,7 @@ export default async (request: Request, _context: Context) => {
   const auth = await authenticateRequest(request);
   if (!auth.ok) return auth.response;
 
-  const match = new URL(request.url).pathname.match(/^\\/api\\/messages\\/([0-9a-f-]{36})$/i);
+  const match = new URL(request.url).pathname.match(/^\/api\/messages\/([0-9a-f-]{36})$/i);
   const messageId = match?.[1];
   if (!messageId) return jsonError("A valid message ID is required.", 400);
 
