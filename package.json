@@ -15,7 +15,8 @@
     "test:http": "node --experimental-strip-types --test tests/http/capture-api.test.mjs",
     "test:adapters": "node --experimental-strip-types --test tests/adapters/*.test.mjs",
     "typecheck:backend": "tsc --noEmit --skipLibCheck --strict --allowImportingTsExtensions --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM netlify/functions/*.ts netlify/functions/_shared/*.ts",
-    "test:integration": "node --experimental-strip-types --test tests/integration/capture-api.integration.test.mjs"
+    "test:integration": "node --experimental-strip-types --test tests/integration/capture-api.integration.test.mjs",
+    "test:sender": "node --experimental-strip-types --test tests/capture/sequential-batch-sender.test.mjs"
   },
   "devDependencies": {
     "@netlify/functions": "7.0.0",
