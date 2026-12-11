@@ -28,7 +28,7 @@ for (const table of tables) {
 
 assert.equal((sql.match(/create table public\./gi) ?? []).length, 6, "expected exactly six public tables");
 assert.ok(!/create policy[\s\S]*?\bon\s+public\.[\w]+\s+for\s+(insert|update|delete)\b/i.test(sql), "client write policy found");
-assert.ok(/revoke all on public\.[\s\S]+?from anon/i.test(sql), "anonymous table privileges are not revoked");
+assert.ok(/revoke all on public\.[\s\S]+?from public, anon, authenticated, service_role/i.test(sql), "default table privileges are not revoked from client and backend roles");
 assert.ok(/grant select, insert on public\.messages to service_role/i.test(sql), "service role message ingestion grant missing");
 assert.ok(!/grant\s+(?:[^;]*\bupdate\b|[^;]*\bdelete\b)[^;]*\bon\s+public\.messages\s+to\s+service_role/i.test(sql), "service role must not receive message UPDATE/DELETE");
 assert.ok(/before update or delete on public\.messages/i.test(sql), "immutable message trigger missing");
@@ -49,6 +49,7 @@ assert.ok(/revoke all on function public\.ingest_capture_batch[\s\S]+?from publi
 assert.ok(/grant execute on function public\.ingest_capture_batch[\s\S]+?to service_role/i.test(ingestionSql), "ingestion RPC service-role grant missing");
 assert.ok(/extensions\.digest\(convert_to\(v_content, 'UTF8'\), 'sha256'\)/i.test(ingestionSql), "database-side SHA-256 verification missing");
 assert.ok(/on conflict \(owner_id, source_id, external_event_id\)[\s\S]+?do nothing/i.test(ingestionSql), "event idempotency conflict handling missing");
+assert.ok(/on conflict \(owner_id, source_conversation_id\)[\s\S]+?where source_conversation_id is not null[\s\S]+?do update/i.test(ingestionSql), "conversation upsert must infer the partial unique index");
 assert.ok(/for update/i.test(ingestionSql), "source/conversation row locking missing");
 assert.ok(/insert into public\.message_search/i.test(ingestionSql), "derived search vector insertion missing");
 assert.ok(/raise exception[\s\S]+?SOURCE_MESSAGE_PAYLOAD_CONFLICT/i.test(ingestionSql), "source-message conflict protection missing");
