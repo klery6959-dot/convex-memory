@@ -20,8 +20,8 @@ Status: schema design and migration draft prepared in GitHub. Not applied to Sup
 
 | Table | Purpose | Mutability |
 |---|---|---|
-| conversations | Conversation identity, timestamps, source reference, completeness evidence | Insert/read in v1; backend may later need carefully scoped metadata updates |
-| capture_sources | Authorized adapter identity, adapter version and cursor | Insert/read for user; backend maintains cursor |
+| conversations | Conversation identity, timestamps, source reference, completeness evidence | Backend insert/read; selected metadata and completeness fields may be updated by backend |
+| capture_sources | Authorized adapter identity, adapter version and cursor | Backend insert/read; cursor and operational status fields may be updated by backend |
 | messages | Original role/content, source timestamps, order and content digest | Append-only |
 | capture_events | Event receipt, deduplication key, event type and payload digest | Append-only |
 | integrity_checks | Persisted per-message digest verification outcomes | Append-only |
