@@ -23,7 +23,7 @@ test("publishes protected-resource metadata without exposing credentials", async
   const response = await handler(new Request(
     "https://archive.example/.well-known/oauth-protected-resource/mcp",
     { method: "GET" }
-  ), {} as never);
+  ), {});
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.resource, "https://archive.example/mcp");
@@ -43,7 +43,7 @@ test("rejects unauthenticated MCP requests with OAuth resource metadata challeng
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })
-  }), {} as never);
+  }), {});
   assert.equal(response.status, 401);
   assert.match(response.headers.get("www-authenticate") || "", /resource_metadata=/);
   assert.match(response.headers.get("www-authenticate") || "", /\.well-known\/oauth-protected-resource\/mcp/);
@@ -66,7 +66,7 @@ test("rejects invalid bearer tokens before any archive query", async () => {
       accept: "application/json, text/event-stream"
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })
-  }), {} as never);
+  }), {});
   assert.equal(response.status, 401);
   assert.equal(calls.length, 1);
   assert.match(calls[0], /\/auth\/v1\/user$/);
@@ -90,7 +90,7 @@ test("rejects untrusted browser origins before authentication or data access", a
       accept: "application/json, text/event-stream"
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })
-  }), {} as never);
+  }), {});
   assert.equal(response.status, 403);
   assert.equal(fetchCalls, 0);
 });
