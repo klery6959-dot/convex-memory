@@ -10,26 +10,6 @@ const MAX_REQUEST_BYTES = 128_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 60;
 const requestCounters = new Map<string, { startedAt: number; count: number }>();
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function resourceMetadata(request: Request): Response {
-  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
-  if (!supabaseUrl) return jsonError("MCP authorization is not configured.", 503);
-  return Response.json({
-    resource: new URL("/mcp", request.url).toString(),
-    authorization_servers: [supabaseUrl + "/auth/v1"],
-    scopes_supported: ["openid", "email", "profile"],
-    bearer_methods_supported: ["header"],
-    resource_name: "Convex Memory"
-  }, {
-    headers: {
-      "cache-control": "public, max-age=300",
-      "access-control-allow-origin": "*",
-      "access-control-allow-methods": "GET, OPTIONS",
-      "access-control-allow-headers": "content-type"
-    }
-  });
-}
 
 function authChallenge(request: Request, response: Response): Response {
   const headers = new Headers(response.headers);
@@ -205,17 +185,6 @@ function buildServer(auth: AuthContext): McpServer {
 }
 
 export default async (request: Request, _context: Context) => {
-  const pathname = new URL(request.url).pathname;
-  if (request.method === "OPTIONS" && pathname.endsWith("/.well-known/oauth-protected-resource/mcp")) {
-    return new Response(null, { status: 204, headers: {
-      "access-control-allow-origin": "*",
-      "access-control-allow-methods": "GET, OPTIONS",
-      "access-control-allow-headers": "content-type"
-    } });
-  }
-  if (request.method === "GET" && pathname.endsWith("/.well-known/oauth-protected-resource/mcp")) {
-    return resourceMetadata(request);
-  }
   if (request.method !== "POST") {
     return new Response("Method not allowed.", { status: 405, headers: { allow: "POST, GET, OPTIONS" } });
   }
