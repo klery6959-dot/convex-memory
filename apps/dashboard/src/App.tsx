@@ -286,7 +286,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-foot">BUILD 0.3 · AUTH + DATA API</div>
+        <div className="sidebar-foot">BUILD 0.4 · TRANSCRIPT READ API</div>
       </aside>
 
       <main className="main-content">
@@ -305,7 +305,7 @@ export default function App() {
           <>
             <section className="notice" aria-labelledby="status-title">
               <div className="notice-icon">i</div>
-              <div><h2 id="status-title">Authenticated workspace</h2><p>The dashboard now supports Supabase email sign-in and owner-scoped conversation and search APIs. Capture ingestion is still not connected.</p></div>
+              <div><h2 id="status-title">Authenticated workspace</h2><p>The dashboard now supports Supabase email sign-in, owner-scoped conversation and search APIs, and read-only transcript/message inspection. Capture ingestion is still not connected.</p></div>
               <span className="pill">AUTHENTICATED</span>
             </section>
             <section className="metrics" aria-label="Archive status">
@@ -320,6 +320,7 @@ export default function App() {
                 <div><span>Supabase email authentication</span><b>Implemented</b></div>
                 <div><span>Owner-scoped conversation API</span><b>Implemented</b></div>
                 <div><span>Full-text message search API</span><b>Implemented</b></div>
+                <div><span>Transcript and message detail viewer</span><b>Implemented</b></div>
                 <div><span>Capture ingestion and MCP tools</span><b>Next build phase</b></div>
               </div>
             </section>
