@@ -15,7 +15,16 @@ create table public.conversations (
   completeness text not null default 'unknown'
     check (completeness in ('complete', 'partial', 'unknown')),
   completeness_evidence jsonb not null default '{}'::jsonb
-    check (jsonb_typeof(completeness_evidence) = 'object'),
+    check (
+      jsonb_typeof(completeness_evidence) = 'object'
+      and (
+        completeness <> 'complete'
+        or (
+          completeness_evidence->>'evidence_type' in ('source_manifest', 'source_checkpoint')
+          and nullif(btrim(completeness_evidence->>'source_reference'), '') is not null
+        )
+      )
+    ),
   metadata jsonb not null default '{}'::jsonb
     check (jsonb_typeof(metadata) = 'object'),
   created_at timestamptz not null default now(),
@@ -104,7 +113,8 @@ create table public.capture_events (
   owner_id uuid not null references auth.users (id) on delete restrict,
   source_id uuid not null,
   conversation_id uuid,
-  external_event_id text,
+  external_event_id text
+    check (external_event_id is null or length(external_event_id) > 0),
   event_type text not null
     check (event_type in ('message_created', 'message_edited', 'message_deleted', 'conversation_snapshot', 'sync_checkpoint')),
   payload_sha256 char(64)
@@ -140,7 +150,11 @@ create table public.integrity_checks (
     check (expected_sha256 ~ '^[0-9a-f]{64}$'),
   observed_sha256 char(64) not null
     check (observed_sha256 ~ '^[0-9a-f]{64}$'),
-  status text not null check (status in ('passed', 'failed')),
+  status text not null
+    check (
+      (status = 'passed' and expected_sha256 = observed_sha256)
+      or (status = 'failed' and expected_sha256 <> observed_sha256)
+    ),
   checked_at timestamptz not null default now(),
   checker_version text,
   details jsonb not null default '{}'::jsonb
@@ -190,6 +204,21 @@ grant select on public.messages to authenticated;
 grant select on public.capture_events to authenticated;
 grant select on public.integrity_checks to authenticated;
 grant select on public.message_search to authenticated;
+
+-- Explicit server-side privileges. The service_role key must remain backend-only.
+-- UPDATE is column-scoped where mutable operational state is expected.
+grant select, insert on public.conversations to service_role;
+grant update (title, last_message_at, completeness, completeness_evidence, metadata, updated_at)
+  on public.conversations to service_role;
+
+grant select, insert on public.capture_sources to service_role;
+grant update (adapter_version, is_enabled, cursor, last_received_at, metadata, updated_at)
+  on public.capture_sources to service_role;
+
+grant select, insert on public.messages to service_role;
+grant select, insert on public.capture_events to service_role;
+grant select, insert on public.integrity_checks to service_role;
+grant select, insert, update, delete on public.message_search to service_role;
 
 create policy conversations_select_own
   on public.conversations for select to authenticated
