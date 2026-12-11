@@ -31,6 +31,16 @@ type SearchMessage = {
   captured_at: string;
 };
 
+type TranscriptMessage = SearchMessage & {
+  content_sha256: string;
+  source_message_id: string | null;
+  source_created_at: string | null;
+  metadata: Record<string, unknown>;
+};
+type MessageDetail = TranscriptMessage & {
+  captured_at: string;
+};
+
 function EmptyState({ title, description }: { title: string; description: string }) {
   return <section className="empty-state"><div className="empty-symbol">—</div><h3>{title}</h3><p>{description}</p></section>;
 }
@@ -52,6 +62,15 @@ export default function App() {
   const [searchResults, setSearchResults] = useState<SearchMessage[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [transcriptMessages, setTranscriptMessages] = useState<TranscriptMessage[]>([]);
+  const [transcriptAfter, setTranscriptAfter] = useState<number | null>(null);
+  const [transcriptHasMore, setTranscriptHasMore] = useState(false);
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
+  const [transcriptError, setTranscriptError] = useState("");
+  const [selectedMessage, setSelectedMessage] = useState<MessageDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -155,6 +174,60 @@ export default function App() {
     }, 350);
     return () => window.clearTimeout(timer);
   }, [activeModule, searchTerm, session?.access_token]);
+
+
+  async function openTranscript(conversation: Conversation) {
+    setSelectedConversation(conversation);
+    setTranscriptMessages([]);
+    setTranscriptAfter(null);
+    setTranscriptHasMore(false);
+    setTranscriptError("");
+    setSelectedMessage(null);
+    setDetailError("");
+    setActiveModule("Messages");
+    await loadTranscript(conversation.id, 0, false);
+  }
+
+  async function loadTranscript(conversationId: string, after = 0, append = false) {
+    if (!session) return;
+    setTranscriptLoading(true);
+    setTranscriptError("");
+    try {
+      const query = new URLSearchParams({ limit: "100", after: String(after) });
+      const response = await fetch(
+        `/api/conversations/${encodeURIComponent(conversationId)}/messages?${query.toString()}`,
+        { headers: { authorization: `Bearer ${session.access_token}` } }
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Unable to load transcript.");
+      setSelectedConversation(body.conversation);
+      setTranscriptMessages((current) => append ? [...current, ...body.data] : body.data);
+      setTranscriptAfter(body.page.nextAfter);
+      setTranscriptHasMore(body.page.hasMore);
+    } catch (error) {
+      setTranscriptError(error instanceof Error ? error.message : "Unable to load transcript.");
+    } finally {
+      setTranscriptLoading(false);
+    }
+  }
+
+  async function openMessageDetail(messageId: string) {
+    if (!session) return;
+    setDetailLoading(true);
+    setDetailError("");
+    try {
+      const response = await fetch(`/api/messages/${encodeURIComponent(messageId)}`, {
+        headers: { authorization: `Bearer ${session.access_token}` }
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Unable to load message details.");
+      setSelectedMessage(body.data);
+    } catch (error) {
+      setDetailError(error instanceof Error ? error.message : "Unable to load message details.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }
 
   const pageDescriptions: Record<ModuleName, string> = {
     Overview: "A structured archive for original messages, capture evidence, and verifiable integrity.",
@@ -260,8 +333,9 @@ export default function App() {
               <div className="conversation-list">
                 {conversations.map((conversation) => (
                   <article className="conversation-row" key={conversation.id}>
-                    <div><h3>{conversation.title || "Untitled conversation"}</h3><p>Updated {new Date(conversation.updated_at).toLocaleString()}</p></div>
+                    <div className="conversation-main"><h3>{conversation.title || "Untitled conversation"}</h3><p>Updated {new Date(conversation.updated_at).toLocaleString()}</p></div>
                     <span className={`completeness completeness-${conversation.completeness}`}>{conversation.completeness}</span>
+                    <button className="small-action" type="button" onClick={() => void openTranscript(conversation)}>Open transcript</button>
                   </article>
                 ))}
               </div>
@@ -270,7 +344,52 @@ export default function App() {
           </section>
         )}
 
-        {activeModule === "Messages" && <EmptyState title="Select a conversation first" description="Message detail browsing will be enabled with the transcript viewer in the next interface increment." />}
+        {activeModule === "Messages" && (
+          selectedConversation ? (
+            <section className="section-block transcript-section">
+              <div className="section-heading transcript-heading">
+                <div><p className="eyebrow">READ-ONLY TRANSCRIPT</p><h2>{selectedConversation.title || "Untitled conversation"}</h2><p className="transcript-subtitle">Completeness: {selectedConversation.completeness}</p></div>
+                <button className="small-action" type="button" onClick={() => setActiveModule("Conversations")}>Back to conversations</button>
+              </div>
+              {transcriptError && <p className="inline-error" role="alert">{transcriptError}</p>}
+              {transcriptMessages.length === 0 && !transcriptLoading && !transcriptError ? <EmptyState title="No messages in this conversation" description="This conversation record currently has no visible archived messages." /> : (
+                <div className="transcript-layout">
+                  <div className="transcript-list" aria-label="Conversation messages">
+                    {transcriptMessages.map((message) => (
+                      <button
+                        className={selectedMessage?.id === message.id ? "transcript-message selected" : "transcript-message"}
+                        type="button"
+                        key={message.id}
+                        onClick={() => void openMessageDetail(message.id)}
+                      >
+                        <span className="transcript-message-meta"><b>{message.role}</b><span>#{message.sequence}</span><span>{new Date(message.captured_at).toLocaleString()}</span></span>
+                        <span className="transcript-message-content">{message.content}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <aside className="message-detail-panel" aria-live="polite">
+                    <p className="eyebrow">MESSAGE DETAIL</p>
+                    {detailLoading && <p className="search-hint">Loading message details...</p>}
+                    {detailError && <p className="inline-error" role="alert">{detailError}</p>}
+                    {!selectedMessage && !detailLoading && !detailError && <p className="detail-placeholder">Select a message to inspect its source metadata and stored SHA-256 digest.</p>}
+                    {selectedMessage && (
+                      <>
+                        <div className="detail-meta"><span>Role</span><b>{selectedMessage.role}</b></div>
+                        <div className="detail-meta"><span>Sequence</span><b>{selectedMessage.sequence}</b></div>
+                        <div className="detail-meta"><span>Captured</span><b>{new Date(selectedMessage.captured_at).toLocaleString()}</b></div>
+                        <div className="detail-meta"><span>Source message ID</span><b>{selectedMessage.source_message_id || "Not provided"}</b></div>
+                        <div className="detail-hash"><span>SHA-256</span><code>{selectedMessage.content_sha256}</code></div>
+                        <div className="detail-content"><span>Original content</span><p>{selectedMessage.content}</p></div>
+                      </>
+                    )}
+                  </aside>
+                </div>
+              )}
+              {transcriptLoading && <p className="search-hint">Loading transcript...</p>}
+              {transcriptHasMore && transcriptAfter !== null && <button className="load-more" type="button" disabled={transcriptLoading} onClick={() => void loadTranscript(selectedConversation.id, transcriptAfter, true)}>{transcriptLoading ? "Loading..." : "Load earlier? No — load next messages"}</button>}
+            </section>
+          ) : <EmptyState title="Select a conversation first" description="Open a conversation from the Conversations module to inspect its original message sequence." />
+        )}
 
         {activeModule === "Search" && (
           <section className="section-block">
