@@ -209,3 +209,27 @@ button, input { font: inherit; }
   .import-confirm-actions { flex-direction: column-reverse; }
   .import-confirm-actions button { width: 100%; }
 }
+
+
+/* Explicit sequential capture ingestion */
+.ingestion-sender { margin-top: 18px; padding-top: 4px; }
+.ingestion-source-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 18px 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.ingestion-source-row strong, .ingestion-final-confirm > strong { color: #e2e8f0; font-size: 11px; }
+.ingestion-source-row p, .ingestion-final-confirm p { margin: 5px 0 0; color: #8f9baa; font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.ingestion-source-select { display: grid; gap: 7px; max-width: 720px; margin: 14px 0; color: #9ba6b4; font-size: 10px; }
+.ingestion-source-select select { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; color: #e2e8f0; background: #0c1219; font-size: 11px; }
+.ingestion-metrics { margin: 16px 0; }
+.ingestion-final-confirm { display: grid; gap: 10px; margin-top: 18px; padding: 16px; border: 1px solid rgba(234, 179, 8, .25); border-radius: 9px; background: rgba(234, 179, 8, .045); }
+.ingestion-final-confirm .import-confirm-button { justify-self: end; }
+.ingestion-batch-list { margin-top: 22px; }
+.ingestion-batch { display: grid; gap: 6px; padding: 13px 0; border-top: 1px solid var(--line); }
+.ingestion-batch-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ingestion-batch-heading strong { color: #dbe3ec; font-size: 11px; }
+.batch-status { padding: 4px 7px; border: 1px solid var(--line); border-radius: 999px; color: #b5bfca; font-size: 9px; text-transform: uppercase; }
+.batch-status-sending { color: #facc15; border-color: rgba(250, 204, 21, .3); }
+.batch-status-succeeded { color: #bef264; border-color: rgba(163, 230, 53, .3); }
+.batch-status-failed, .batch-status-unknown { color: #fca5a5; border-color: rgba(248, 113, 113, .3); }
+.ingestion-batch p { margin: 0; color: #9ba6b4; font-size: 10px; line-height: 1.6; }
+.ingestion-batch small { color: #748193; font-size: 9px; line-height: 1.6; overflow-wrap: anywhere; }
+.ingestion-batch .small-action { justify-self: start; margin-top: 5px; }
+@media (max-width: 760px) { .ingestion-source-row { align-items: flex-start; flex-direction: column; } .ingestion-source-row button, .ingestion-final-confirm .import-confirm-button { width: 100%; } }
