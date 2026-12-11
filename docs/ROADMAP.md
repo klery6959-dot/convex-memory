@@ -160,5 +160,5 @@ Coverage includes authenticated two-user owner isolation, Source Registry creati
 - [x] Test duplicate response classification as success.
 - [x] Test unknown network outcomes, sequence stop, and same-event retry before continuing.
 - [x] Add the sender suite to the standard GitHub Actions validation workflow.
-- [ ] Confirm GitHub Actions type-check, dashboard build and sender test suite pass.
+- [x] Confirm GitHub Actions type-check, dashboard build and sender test suite pass (run `48704167754`).
 - [ ] Complete manual browser acceptance testing using synthetic JSON only.
