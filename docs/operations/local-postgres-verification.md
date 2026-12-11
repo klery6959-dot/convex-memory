@@ -26,6 +26,7 @@ Supabase CLI v3 targets the local stack by default. Hosted database commands req
 supabase --version
 supabase --help
 supabase start
+supabase db reset
 supabase status
 supabase test db
 \`\`\`
@@ -36,7 +37,7 @@ The local configuration uses:
 - Supabase API: \`http://127.0.0.1:54321\`
 - Studio: \`http://127.0.0.1:54323\`
 
-On first start, the CLI downloads the required container images and applies the repository migrations to the local database. The pgTAP test file runs against that local database. The tests use synthetic local identities and content only.
+On first start, the CLI downloads the required container images and starts the local services. Run the local-only db reset command to recreate the disposable local database from the repository migrations, then run the pgTAP suite. The tests use synthetic local identities and content only.
 
 If a local migration fails, inspect the reported SQL error, correct the repository migration, and repeat the local test. Do not use any remote/hosted command as a workaround.
 
