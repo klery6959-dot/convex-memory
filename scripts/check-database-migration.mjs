@@ -34,7 +34,7 @@ assert.ok(/evidence_type[\s\S]+?source_reference/i.test(sql), "complete-status e
 assert.ok(/status = 'passed'[\s\S]+?expected_sha256 = observed_sha256/i.test(sql), "integrity status/hash consistency constraint missing");
 assert.ok(!/\b(drop table|truncate|delete from)\b/i.test(sql), "destructive statement found");
 assert.ok(/not been applied/i.test(sql), "migration provenance header missing");
-assert.ok(/grant update \\(display_name, adapter_version, is_enabled, cursor, last_received_at, metadata, updated_at\\)[\\s\\S]+?on public\\.capture_sources to service_role/i.test(sql), "source registry service-role column grants missing");
+assert.ok(/grant update \(display_name, adapter_version, is_enabled, cursor, last_received_at, metadata, updated_at\)[\s\S]+?on public\.capture_sources to service_role/i.test(sql), "source registry service-role column grants missing");
 
 console.log("Database Foundation v1 static contract checks passed.");
 console.log("Note: this does not parse or execute SQL; PostgreSQL validation remains required.");
