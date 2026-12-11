@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import ChatGPTExportImportReview from "./components/ChatGPTExportImportReview";
+import OAuthConsent from "./components/OAuthConsent";
 
 const modules = ["Overview", "Conversations", "Messages", "Search", "Capture Monitor", "Integrity", "Sources", "Local Import", "Settings"] as const;
 type ModuleName = (typeof modules)[number];
@@ -354,6 +355,10 @@ export default function App() {
 
   if (!authReady) {
     return <main className="auth-screen"><div className="auth-card"><div className="brand-mark">CM</div><h1>Convex Memory</h1><p>Preparing your private archive...</p></div></main>;
+  }
+
+  if (window.location.pathname === "/oauth/consent" && session) {
+    return <OAuthConsent />;
   }
 
   if (!supabase || !session || authMode === "recovery") {
