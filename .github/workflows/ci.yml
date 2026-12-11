@@ -29,5 +29,7 @@ jobs:
         run: npm run db:check
       - name: Test Capture HTTP API handlers
         run: npm run test:http
+      - name: Test authorized source adapters
+        run: npm run test:adapters
       - name: Build dashboard
         run: npm run build
