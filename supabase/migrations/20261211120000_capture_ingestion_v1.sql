@@ -1,5 +1,5 @@
 -- Convex Memory — Capture Ingestion v1
--- Repository-only migration. Do not apply to hosted Supabase without explicit approval.
+-- Repository-only migration. This migration has NOT been applied. Do not apply to hosted Supabase without explicit approval.
 -- One RPC call is one PostgreSQL transaction: any raised exception rolls back the full batch.
 
 create schema if not exists extensions;
