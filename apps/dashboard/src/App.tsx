@@ -413,7 +413,7 @@ export default function App() {
         {activeModule === "Integrity" && <EmptyState title="No integrity reports yet" description="Integrity reports will be generated after messages are ingested and their stored SHA-256 hashes are verified." />}
         {activeModule === "Sources" && <EmptyState title="No authorized sources" description="Source adapters will be listed here after their authentication and ingestion contracts are implemented." />}
 
-        {activeModule === "Local Import" && <ChatGPTExportImportReview />}
+        {activeModule === "Local Import" && <ChatGPTExportImportReview session={session} />}
 
         {activeModule === "Settings" && (
           <section className="section-block">
