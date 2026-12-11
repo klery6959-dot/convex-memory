@@ -47,8 +47,8 @@ begin
   if p_payload_sha256 is null or p_payload_sha256 !~ '^[0-9a-f]{64}$' then
     raise exception using errcode = '22023', message = 'INVALID_PAYLOAD_SHA256';
   end if;
-  if jsonb_typeof(p_conversation) <> 'object'
-     or jsonb_typeof(p_messages) <> 'array'
+  if coalesce(jsonb_typeof(p_conversation), '') <> 'object'
+     or coalesce(jsonb_typeof(p_messages), '') <> 'array'
      or jsonb_array_length(p_messages) < 1
      or jsonb_array_length(p_messages) > 100 then
     raise exception using errcode = '22023', message = 'INVALID_BATCH_SHAPE';
@@ -89,7 +89,7 @@ begin
      where e.owner_id = p_owner_id
        and e.source_id = p_source_id
        and e.external_event_id = p_external_event_id;
-    if v_existing_payload_sha256 <> p_payload_sha256 then
+    if v_existing_payload_sha256 is distinct from p_payload_sha256 then
       raise exception using errcode = 'P0001', message = 'IDEMPOTENCY_PAYLOAD_CONFLICT';
     end if;
     return jsonb_build_object(
