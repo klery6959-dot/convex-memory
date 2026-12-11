@@ -81,5 +81,10 @@ This roadmap tracks intended work. A task is marked complete only after its impl
 - [x] Cover exact message-content preservation and backend SHA-256 generation.
 - [x] Cover HTTP status mapping for new ingestion, duplicate events, and idempotency conflicts.
 - [x] Add the HTTP handler suite to CI.
-- [ ] Execute the suite successfully in CI; latest workflow execution must be checked because earlier runs failed during Checkout.
+- [x] Execute the suite successfully in GitHub Actions: 9 tests passed, 0 failed (run 104; commit `2919c086387f1eb76a87a485c784668c2c701f3861a4fc8fd4199aadccb20250`).
 - [ ] Follow with live local Supabase/PostgreSQL HTTP integration after the local runtime is available.
+
+
+### CI verification result — 2026-12-11
+
+GitHub Actions run 104 completed successfully. The run passed core, dashboard, and backend TypeScript checks; Database Foundation, Capture Ingestion, and Source Registry static contract checks; all 9 Capture HTTP handler tests (0 failures); and the Vite dashboard production build. This validates handler behavior against mocked Supabase HTTP responses only. Live PostgreSQL/RLS/RPC and deployed Netlify integration remain pending.
