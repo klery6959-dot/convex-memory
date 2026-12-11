@@ -7,6 +7,8 @@ The first authenticated read path is committed as Netlify Functions:
 - `GET /api/health` — reports backend availability and whether required environment values are present. It does not claim that the database is connected.
 - `GET /api/conversations` — lists the signed-in user's conversations using stable, snapshot-bounded keyset pagination.
 - `GET /api/search?q=...` — searches the derived `message_search.search_vector` index and retrieves matching original messages.
+- `GET /api/conversations/:id/messages` — returns a conversation's original messages in ascending sequence, with bounded pagination (100 messages per page).
+- `GET /api/messages/:id` — retrieves one original message with its SHA-256 digest and source metadata.
 
 These endpoints are implemented in source code but have not yet been runtime-verified against a local or hosted Supabase database.
 
@@ -33,6 +35,12 @@ Search uses PostgREST's web-search full-text operator against `message_search.se
 
 The initial endpoint returns up to 50 matches. Ranking, conversation filters, and paginated search are later increments.
 
+## Transcript and message detail
+
+The transcript endpoint first resolves the conversation under the signed-in user's RLS context, then returns message records ordered by their immutable sequence. It uses keyset pagination with an `after` sequence and a maximum page size of 100. The response includes original content and stored SHA-256 values; no content is modified. The message detail endpoint retrieves a single message by ID under the same user JWT and returns its original content, digest, source IDs/timestamps, capture timestamp, and metadata.
+
+The dashboard's Messages module opens from a conversation row, displays the transcript in sequence, and fetches a selected message's detail separately. The interface is read-only; there are no update or delete controls.
+
 ## Required environment
 
 ### Dashboard build environment
@@ -55,11 +63,10 @@ The initial endpoint returns up to 50 matches. Ranking, conversation filters, an
 - Expose the `public` schema through the project's Data API settings so PostgREST can reach the tables.
 - Apply the reviewed Database Foundation migration only after separate explicit authorization.
 
-The migration has not been applied. Until the Data API is configured and the schema exists, conversation and search requests will return a clear API error rather than fabricated empty records.
+The migration has not been applied. Until the Data API is configured and the schema exists, conversation, transcript, message-detail, and search requests will return a clear API error rather than fabricated empty records.
 
 ## Not implemented yet
 
-- Authenticated message detail/transcript endpoint.
 - Conversation-level counts and overview metrics.
 - Capture ingestion and export import.
 - Atomic batch writes and event idempotency.
