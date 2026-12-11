@@ -56,17 +56,17 @@ assert.ok(/not been applied/i.test(ingestionSql), "ingestion migration provenanc
 
 console.log("Capture Ingestion v1 static contract checks passed.");
 
-assert.ok(/authenticateRequest\\(request\\)/.test(sourceCollection), "source collection authentication missing");
-assert.ok(/owner_id:\\s*auth\\.context\\.user\\.id/.test(sourceCollection), "source creation owner is not session-derived");
-assert.ok(/owner_id:\\s*"eq\." \\+ auth\\.context\\.user\\.id/.test(sourceCollection), "source list is not explicitly owner-filtered");
-assert.ok(/authorization:\\s*`Bearer \\${auth\\.context\\.accessToken}`/.test(sourceCollection), "source list does not use the user's JWT");
-assert.ok(/SUPABASE_SERVICE_ROLE_KEY/.test(sourceCollection), "source creation trusted backend credential missing");
-assert.ok(/containsCredentialField/.test(sourceCollection), "source metadata credential filter missing");
-assert.ok(/authenticateRequest\\(request\\)/.test(sourceDetail), "source detail authentication missing");
-assert.ok(/owner_id:\\s*"eq\." \\+ auth\\.context\\.user\\.id/.test(sourceDetail), "source detail is not explicitly owner-filtered");
-assert.ok(/authorization:\\s*`Bearer \\${auth\\.context\\.accessToken}`/.test(sourceDetail), "source detail read does not use the user's JWT");
-assert.ok(/onlyKeys\\(body, \\[\\"display_name\\", \\"adapter_version\\", \\"is_enabled\\", \\"metadata\\"\\]\\)/.test(sourceDetail), "source detail update allow-list missing");
-assert.ok(/containsCredentialField/.test(sourceDetail), "source update metadata credential filter missing");
-assert.ok(/allow:\\s*\\"GET, PATCH\\"/.test(sourceDetail), "source delete route must remain unavailable");
+assert.ok(sourceCollection.includes("authenticateRequest(request)"), "source collection authentication missing");
+assert.ok(sourceCollection.includes("owner_id: auth.context.user.id"), "source creation owner is not session-derived");
+assert.ok(sourceCollection.includes('owner_id: "eq." + auth.context.user.id'), "source list is not explicitly owner-filtered");
+assert.ok(sourceCollection.includes("authorization: `Bearer ${auth.context.accessToken}`"), "source list does not use the user's JWT");
+assert.ok(sourceCollection.includes("SUPABASE_SERVICE_ROLE_KEY"), "source creation trusted backend credential missing");
+assert.ok(sourceCollection.includes("containsCredentialField"), "source metadata credential filter missing");
+assert.ok(sourceDetail.includes("authenticateRequest(request)"), "source detail authentication missing");
+assert.ok(sourceDetail.includes('owner_id: "eq." + auth.context.user.id'), "source detail is not explicitly owner-filtered");
+assert.ok(sourceDetail.includes("authorization: `Bearer ${auth.context.accessToken}`"), "source detail read does not use the user's JWT");
+assert.ok(sourceDetail.includes('onlyKeys(body, ["display_name", "adapter_version", "is_enabled", "metadata"])'), "source detail update allow-list missing");
+assert.ok(sourceDetail.includes("containsCredentialField"), "source update metadata credential filter missing");
+assert.ok(sourceDetail.includes('allow: "GET, PATCH"'), "source delete route must remain unavailable");
 
 console.log("Source Registry static contract checks passed.");
