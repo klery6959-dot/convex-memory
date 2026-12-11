@@ -36,10 +36,10 @@ jobs:
         run: supabase test db
       - name: Export local Supabase credentials
         run: |
-          supabase status --env \
-            --override-name API_URL=SUPABASE_URL \
-            --override-name ANON_KEY=SUPABASE_PUBLISHABLE_KEY \
-            --override-name SERVICE_ROLE_KEY=SUPABASE_SERVICE_ROLE_KEY \
+          supabase status -o env \
+            --override-name api.url=SUPABASE_URL \
+            --override-name auth.anon_key=SUPABASE_PUBLISHABLE_KEY \
+            --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
             >> "$GITHUB_ENV"
       - name: Run real Auth, PostgREST and RPC integration tests
         run: npm run test:integration
