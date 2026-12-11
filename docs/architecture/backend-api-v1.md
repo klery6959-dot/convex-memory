@@ -158,7 +158,7 @@ Neither migration has been applied. Until the Data API is configured and both mi
 
 ## Not implemented yet
 
-- Capture source registration/management endpoint.
+- Runtime verification of the Capture Source Registry against the local PostgreSQL/Supabase stack.
 - Authorized source adapter or export importer.
 - Edit/delete/checkpoint/snapshot ingestion.
 - Evidence-backed completeness updates.
